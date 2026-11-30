@@ -30,6 +30,7 @@ import com.fsck.k9.mail.internet.MessageIdGenerator;
 import com.fsck.k9.mail.internet.MimeHeader;
 import com.fsck.k9.mail.internet.MimeMessage;
 import com.fsck.k9.mail.internet.MimeMultipart;
+import com.fsck.k9.mail.internet.ReplyHeaders;
 import com.fsck.k9.message.MessageBuilder.Callback;
 import com.fsck.k9.message.quote.InsertableHtmlContent;
 import net.thunderbird.legacy.logging.Log;
@@ -50,6 +51,7 @@ import org.mockito.ArgumentCaptor;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -323,6 +325,53 @@ public class MessageBuilderTest extends RobolectricTest {
         MimeMessage message = getMessageFromCallback();
         assertEquals(MESSAGE_HEADERS + MESSAGE_CONTENT_WITH_ATTACH_NON_ASCII_FILENAME,
                 getMessageContents(message));
+    }
+
+    @Test
+    public void build_reply_shouldWriteInReplyToAndFoldedReferences() throws Exception {
+        // As the compose screen does for a reply: both values are made from the answered message's own fields,
+        // here a Message-ID without angle brackets and References spread over two fields, one of them folded.
+        String[] originalReferences = { "<first@example.org>\r\n\t<second@example.org>", "<third@example.org>" };
+        String inReplyTo = ReplyHeaders.inReplyTo("20261120.ada@example.org");
+        MessageBuilder messageBuilder = createSimpleMessageBuilder()
+                .setInReplyTo(inReplyTo)
+                .setReferences(ReplyHeaders.references(originalReferences, inReplyTo));
+
+        messageBuilder.buildAsync(callback);
+        pendingWork.runAllTasks();
+
+        MimeMessage message = getMessageFromCallback();
+        String expectedHeaders = MESSAGE_HEADERS
+                .replace("In-Reply-To: inreplyto\r\n", "In-Reply-To: <20261120.ada@example.org>\r\n")
+                .replace("References: references\r\n",
+                        "References: <first@example.org> <second@example.org> <third@example.org>\r\n" +
+                        " <20261120.ada@example.org>\r\n");
+        assertEquals(expectedHeaders + MESSAGE_CONTENT, getMessageContents(message));
+    }
+
+    @Test
+    public void build_replyInLongConversation_shouldKeepEveryHeaderLineShort() throws Exception {
+        StringBuilder originalReferences = new StringBuilder();
+        for (int i = 1; i <= 60; i++) {
+            originalReferences.append("<message").append(i).append(".conversation@mail.example.org> ");
+        }
+        String inReplyTo = ReplyHeaders.inReplyTo("<newest.conversation@mail.example.org>");
+        MessageBuilder messageBuilder = createSimpleMessageBuilder()
+                .setInReplyTo(inReplyTo)
+                .setReferences(ReplyHeaders.references(new String[] { originalReferences.toString() }, inReplyTo));
+
+        messageBuilder.buildAsync(callback);
+        pendingWork.runAllTasks();
+
+        MimeMessage message = getMessageFromCallback();
+        String headers = getMessageContents(message).split("\r\n\r\n")[0];
+        for (String line : headers.split("\r\n")) {
+            assertTrue("Line too long: " + line, line.length() <= 78);
+        }
+        String references = message.getHeader("References")[0].replace("\r\n", "");
+        assertTrue(references.startsWith("<message1.conversation@mail.example.org> "));
+        assertTrue(references.endsWith(" <message60.conversation@mail.example.org> " + inReplyTo));
+        assertTrue(references.length() < 985);
     }
 
     @Test

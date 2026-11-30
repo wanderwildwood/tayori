@@ -30,7 +30,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Parcelable;
-import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
@@ -119,6 +118,7 @@ import com.fsck.k9.mail.Message;
 import com.fsck.k9.mail.Message.RecipientType;
 import net.thunderbird.core.common.exception.MessagingException;
 import com.fsck.k9.mail.internet.MimeMessage;
+import com.fsck.k9.mail.internet.ReplyHeaders;
 import com.fsck.k9.mailstore.LocalMessage;
 import com.fsck.k9.mailstore.MessageViewInfo;
 import com.fsck.k9.message.AutocryptStatusInteractor;
@@ -1594,16 +1594,12 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         boolean isReplyAll = action == Action.REPLY_ALL;
         recipientPresenter.initFromReplyToMessage(message, isReplyAll);
 
-        if (message.getMessageId() != null && message.getMessageId().length() > 0) {
-            repliedToMessageId = message.getMessageId();
-
-            String[] refs = message.getReferences();
-            if (refs != null && refs.length > 0) {
-                referencedMessageIds = TextUtils.join("", refs) + " " + repliedToMessageId;
-            } else {
-                referencedMessageIds = repliedToMessageId;
-            }
-
+        // The original's Message-ID and References are tidied first: copied as they stood, a value another
+        // program wrote loosely could stop the reply from being made at all.
+        String originalMessageId = ReplyHeaders.inReplyTo(message.getMessageId());
+        if (originalMessageId != null) {
+            repliedToMessageId = originalMessageId;
+            referencedMessageIds = ReplyHeaders.references(message.getReferences(), originalMessageId);
         } else {
             Log.d("could not get Message-ID.");
         }
@@ -1631,8 +1627,9 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         // of the forwarded message in the references and the reply to.  TB
         // only includes ID of the message being forwarded in the reference,
         // even if there are multiple references.
-        if (!TextUtils.isEmpty(message.getMessageId())) {
-            repliedToMessageId = message.getMessageId();
+        String forwardedMessageId = ReplyHeaders.inReplyTo(message.getMessageId());
+        if (forwardedMessageId != null) {
+            repliedToMessageId = forwardedMessageId;
             referencedMessageIds = repliedToMessageId;
         } else {
             Log.d("could not get Message-ID.");

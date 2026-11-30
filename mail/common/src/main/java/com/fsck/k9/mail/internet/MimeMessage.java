@@ -378,33 +378,16 @@ public class MimeMessage extends Message {
          * will break threads apart.
          *
          * For more information see issue 1559.
+         *
+         * The value is also folded between its ids, so no line of it runs long, and the cut made
+         * when there are too many ids no longer fails on a value it did not expect.
          */
-
-        // Make sure separator is SPACE to prevent Q-encoding when TAB is encountered
-        references = references.replaceAll("\\s+", " ");
-
-        /*
-         * NOTE: Usually the maximum header line is 998 + CRLF = 1000 characters.
-         * But at least one implementations seems to have problems with 998
-         * characters, so we adjust for that fact.
-         */
-        final int limit = 1000 - 2 /* CRLF */ - 12 /* "References: " */ - 1 /* Off-by-one bugs */;
-        final int originalLength = references.length();
-        if (originalLength >= limit) {
-            // Find start of first reference
-            final int start = references.indexOf('<');
-
-            // First reference + SPACE
-            final String firstReference = references.substring(start,
-                                          references.indexOf('<', start + 1));
-
-            // Find longest tail
-            final String tail = references.substring(references.indexOf('<',
-                                firstReference.length() + originalLength - limit));
-
-            references = firstReference + tail;
+        String folded = ReplyHeaders.foldReferences(references);
+        if (folded.isEmpty()) {
+            removeHeader("References");
+        } else {
+            setHeader("References", folded);
         }
-        setHeader("References", references);
     }
 
     @Override
