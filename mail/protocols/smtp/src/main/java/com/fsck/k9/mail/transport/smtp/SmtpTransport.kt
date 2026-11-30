@@ -366,7 +366,9 @@ class SmtpTransport(
                 executePipelinedCommands(pipelinedCommands)
                 readPipelinedResponse(pipelinedCommands)
             } else {
-                executeCommand(mailFrom)
+                // Passed as a value, not as the format: an address with a percent sign in it (an old relay
+                // form some providers still accept) made the command fail before anything was sent.
+                executeCommand("%s", mailFrom)
 
                 for (address in addresses) {
                     executeCommand("RCPT TO:<%s>", address)

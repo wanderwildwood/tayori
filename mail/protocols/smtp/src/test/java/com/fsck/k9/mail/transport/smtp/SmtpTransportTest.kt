@@ -842,6 +842,34 @@ class SmtpTransportTest {
     }
 
     @Test
+    fun `sendMessage() without pipelining and with a percent sign in the sender address`() {
+        val message = TestMessageBuilder()
+            .from("ada%whitlock@localhost")
+            .to("user2@localhost")
+            .build()
+        val server = createServerAndSetupForPlainAuthentication().apply {
+            expect("MAIL FROM:<ada%whitlock@localhost>")
+            output("250 OK")
+            expect("RCPT TO:<user2@localhost>")
+            output("250 OK")
+            expect("DATA")
+            output("354 End data with <CR><LF>.<CR><LF>")
+            expect("[message data]")
+            expect(".")
+            output("250 OK: queued as 12345")
+            expect("QUIT")
+            output("221 BYE")
+            closeConnection()
+        }
+        val transport = startServerAndCreateSmtpTransport(server)
+
+        transport.sendMessage(message)
+
+        server.verifyConnectionClosed()
+        server.verifyInteractionCompleted()
+    }
+
+    @Test
     fun `sendMessage() with pipelining and negative reply`() {
         val message = createDefaultMessage()
         val server = createServerAndSetupForPlainAuthentication("PIPELINING").apply {
