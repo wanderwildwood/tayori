@@ -1,7 +1,7 @@
 package com.fsck.k9.preferences
 
 import assertk.assertThat
-import assertk.assertions.containsKey
+import assertk.assertions.isTrue
 import assertk.assertions.doesNotContainKey
 import assertk.assertions.isEqualTo
 import com.fsck.k9.K9RobolectricTest
@@ -24,7 +24,7 @@ class GeneralSettingsUpgraderTest : K9RobolectricTest() {
     fun `upstream settings added since the file was written still get their defaults`() {
         val upgraded = upgrader.upgrade(109, emptyMap())
 
-        assertThat(upgraded).containsKey("messageListDateTimeFormat")
+        assertThat(upgraded.containsKey("messageListDateTimeFormat")).isTrue()
     }
 
     @Test
