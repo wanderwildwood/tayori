@@ -31,6 +31,7 @@ import com.fsck.k9.mailstore.LocalFolder;
 import com.fsck.k9.mailstore.LocalMessage;
 import com.fsck.k9.mailstore.LocalStore;
 import com.fsck.k9.mailstore.LocalStoreProvider;
+import app.k9mail.legacy.mailstore.ListenableMessageStore;
 import app.k9mail.legacy.mailstore.MessageStore;
 import app.k9mail.legacy.mailstore.MessageStoreManager;
 import com.fsck.k9.mailstore.OutboxState;
@@ -577,7 +578,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
         account.setUploadSentMessages(true);
         when(sentFolder.exists()).thenReturn(sentFolderExists);
         when(sentFolder.isLocalOnly()).thenReturn(true);
-        MessageStore messageStore = mock(MessageStore.class);
+        ListenableMessageStore messageStore = mock(ListenableMessageStore.class);
         when(messageStoreManager.getMessageStore(account)).thenReturn(messageStore);
         return messageStore;
     }
