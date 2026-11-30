@@ -16,6 +16,23 @@ constructor(
 ) {
 
     fun getOutboxState(messageId: Long): OutboxState {
+        return findOutboxState(messageId)
+            ?: throw IllegalStateException("No outbox_state entry for message with id $messageId")
+    }
+
+    /**
+     * The state of an Outbox message, which is given a fresh one when it has none. A message with
+     * no state could never be sent and could not say why: reading its state failed before any try
+     * was made, every time, and there was no row to keep a reason in.
+     */
+    fun getOrCreateOutboxState(messageId: Long): OutboxState {
+        findOutboxState(messageId)?.let { return it }
+
+        initializeOutboxState(messageId)
+        return findOutboxState(messageId) ?: OutboxState(SendState.READY, 0, null, 0)
+    }
+
+    private fun findOutboxState(messageId: Long): OutboxState? {
         return database.execute(false) { db ->
             db.query(
                 TABLE_NAME,
@@ -27,17 +44,17 @@ constructor(
                 null,
             ).use { cursor ->
                 if (!cursor.moveToFirst()) {
-                    throw IllegalStateException("No outbox_state entry for message with id $messageId")
+                    null
+                } else {
+                    val sendStateString = cursor.getStringOrThrow(COLUMN_SEND_STATE)
+                    val numberOfSendAttempts = cursor.getIntOrThrow(COLUMN_NUMBER_OF_SEND_ATTEMPTS)
+                    val sendErrorTimestamp = cursor.getLongOrThrow(COLUMN_ERROR_TIMESTAMP)
+                    val sendError = cursor.getStringOrNull(COLUMN_ERROR)
+
+                    val sendState = SendState.fromDatabaseName(sendStateString)
+
+                    OutboxState(sendState, numberOfSendAttempts, sendError, sendErrorTimestamp)
                 }
-
-                val sendStateString = cursor.getStringOrThrow(COLUMN_SEND_STATE)
-                val numberOfSendAttempts = cursor.getIntOrThrow(COLUMN_NUMBER_OF_SEND_ATTEMPTS)
-                val sendErrorTimestamp = cursor.getLongOrThrow(COLUMN_ERROR_TIMESTAMP)
-                val sendError = cursor.getStringOrNull(COLUMN_ERROR)
-
-                val sendState = SendState.fromDatabaseName(sendStateString)
-
-                OutboxState(sendState, numberOfSendAttempts, sendError, sendErrorTimestamp)
             }
         }
     }
@@ -181,6 +198,12 @@ constructor(
     }
 
     companion object {
+        /**
+         * Kept as the reason for an Outbox message that is passed over because it is marked as a
+         * draft. The Outbox reads it back to say so in the app's own words.
+         */
+        const val DRAFT_NOT_SENT = "Message is marked as a draft"
+
         private const val TABLE_NAME = "outbox_state"
         private const val COLUMN_MESSAGE_ID = "message_id"
         private const val COLUMN_SEND_STATE = "send_state"

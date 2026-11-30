@@ -1228,4 +1228,6 @@ You can keep this message and use it as a backup for your secret key. If you wan
     <string name="outbox_not_sent_timeout">Not sent: the mail server didn\'t answer in time.</string>
     <string name="outbox_not_sent_password">Not sent: the mail server didn\'t accept the password.</string>
     <string name="outbox_not_sent_certificate">Not sent: the mail server\'s certificate wasn\'t accepted.</string>
+    <!-- The same, for a message the Outbox passes over because it is marked as a draft. -->
+    <string name="outbox_not_sent_draft">Not sent: this message is a draft.</string>
 </resources>

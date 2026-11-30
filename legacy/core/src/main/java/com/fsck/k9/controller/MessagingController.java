@@ -1649,7 +1649,9 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
                 }
                 try {
                     long messageId = message.getDatabaseId();
-                    OutboxState outboxState = outboxStateRepository.getOutboxState(messageId);
+                    // A message with no state is given a fresh one: it used to be passed over on every round,
+                    // with no word why and no row to keep a reason in.
+                    OutboxState outboxState = outboxStateRepository.getOrCreateOutboxState(messageId);
 
                     SendState sendState = outboxState.getSendState();
                     if (sendState != SendState.READY) {
@@ -1672,6 +1674,8 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
                         if (message.getHeader(K9.IDENTITY_HEADER).length > 0 || message.isSet(Flag.DRAFT)) {
                             Log.v("The user has set the Outbox and Drafts folder to the same thing. " +
                                 "This message appears to be a draft, so K-9 will not send it");
+                            // Kept with the message, so the Outbox says why it stays instead of "Waiting to send".
+                            outboxStateRepository.setLastError(messageId, OutboxStateRepository.DRAFT_NOT_SENT);
                             continue;
                         }
 
@@ -1729,11 +1733,20 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
 
                         handleSendFailure(account, localFolder, message, wrapped);
                     }
-                } catch (Exception e) {
-                    lastFailure = e;
+                } catch (Throwable e) {
+                    // The message could not be read for sending, so no try was made. The reason is kept with
+                    // the message all the same, an Error included, and the next message still gets its turn.
+                    Exception failure = (e instanceof Exception) ? (Exception) e : new Exception(e);
+                    lastFailure = failure;
 
                     Log.e(e, "Failed to fetch message for sending");
-                    notifySynchronizeMailboxFailed(account, localFolder, e);
+                    try {
+                        outboxStateRepository.setLastError(message.getDatabaseId(),
+                            ThrowableExtensions.getRootCauseMessage(e));
+                    } catch (Exception inner) {
+                        Log.e(inner, "Could not keep why the message was not sent");
+                    }
+                    notifySynchronizeMailboxFailed(account, localFolder, failure);
                 }
             }
 

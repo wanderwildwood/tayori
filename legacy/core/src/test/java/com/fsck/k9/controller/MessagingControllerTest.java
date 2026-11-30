@@ -2,6 +2,7 @@ package com.fsck.k9.controller;
 
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -21,6 +22,7 @@ import com.fsck.k9.mail.AuthenticationFailedException;
 import com.fsck.k9.mail.CertificateChainException;
 import com.fsck.k9.mail.CertificateValidationException;
 import com.fsck.k9.mail.ConnectionSecurity;
+import com.fsck.k9.mail.FetchProfile;
 import net.thunderbird.core.common.mail.Flag;
 import net.thunderbird.core.common.exception.MessagingException;
 import com.fsck.k9.mail.ServerSettings;
@@ -119,6 +121,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     private LocalMessage localNewMessage2;
     @Mock
     private LocalMessage localMessageToSend1;
+    private OutboxStateRepository outboxStateRepository;
     private volatile boolean hasFetchedMessage = false;
 
     private Preferences preferences;
@@ -406,6 +409,64 @@ public class MessagingControllerTest extends K9RobolectricTest {
         verify(notificationController).showCertificateErrorNotification(account, false);
     }
 
+    @Test
+    public void sendPendingMessagesSynchronous_whenMessageCannotBeRead_shouldKeepTheReason() throws MessagingException {
+        setupAccountWithMessageToSend();
+        doThrow(new MessagingException("Parent part not found")).when(localFolder).fetch(
+            ArgumentMatchers.anyList(), ArgumentMatchers.any(FetchProfile.class), ArgumentMatchers.any());
+
+        controller.sendPendingMessagesSynchronous(account);
+
+        verify(outboxStateRepository).setLastError(42L, "Parent part not found");
+        verify(backend, never()).sendMessage(localMessageToSend1);
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_whenReadingOneMessageThrowsAnError_shouldKeepTheReasonAndSendTheNext()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        when(localFolder.getMessages()).thenReturn(Arrays.asList(localMessageToSend1, localNewMessage1));
+        when(localNewMessage1.getUid()).thenReturn("localMessageToSend2");
+        when(localNewMessage1.getDatabaseId()).thenReturn(43L);
+        when(localNewMessage1.getHeader(K9.IDENTITY_HEADER)).thenReturn(new String[]{});
+        when(outboxStateRepository.getOrCreateOutboxState(43L))
+            .thenReturn(new OutboxState(SendState.READY, 0, null, 0));
+        doThrow(new AssertionError("Invalid header")).when(localFolder).fetch(
+            eq(Collections.singletonList(localMessageToSend1)), ArgumentMatchers.any(FetchProfile.class),
+            ArgumentMatchers.any());
+
+        controller.sendPendingMessagesSynchronous(account);
+
+        verify(outboxStateRepository).setLastError(42L, "AssertionError: Invalid header");
+        verify(backend, never()).sendMessage(localMessageToSend1);
+        verify(backend).sendMessage(localNewMessage1);
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_withMessageMarkedAsDraft_shouldKeepTheReason()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        when(localMessageToSend1.isSet(Flag.DRAFT)).thenReturn(true);
+
+        controller.sendPendingMessagesSynchronous(account);
+
+        verify(outboxStateRepository).setLastError(42L, OutboxStateRepository.DRAFT_NOT_SENT);
+        verify(backend, never()).sendMessage(localMessageToSend1);
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_whenServerRefusesMessage_shouldKeepTheReason()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        doThrow(new MessagingException("554 5.7.1 Message rejected", true))
+            .when(backend).sendMessage(localMessageToSend1);
+
+        controller.sendPendingMessagesSynchronous(account);
+
+        verify(outboxStateRepository).setLastError(42L, "554 5.7.1 Message rejected");
+        verify(outboxStateRepository).setSendAttemptError(42L, "554 5.7.1 Message rejected");
+    }
+
     private void setupAccountWithMessageToSend() throws MessagingException {
         account.setSentFolderId(SENT_FOLDER_ID);
         when(localStore.getFolder(SENT_FOLDER_ID)).thenReturn(sentFolder);
@@ -417,8 +478,8 @@ public class MessagingControllerTest extends K9RobolectricTest {
         when(localMessageToSend1.getHeader(K9.IDENTITY_HEADER)).thenReturn(new String[]{});
 
         OutboxState outboxState = new OutboxState(SendState.READY, 0, null, 0);
-        OutboxStateRepository outboxStateRepository = mock(OutboxStateRepository.class);
-        when(outboxStateRepository.getOutboxState(42L)).thenReturn(outboxState);
+        outboxStateRepository = mock(OutboxStateRepository.class);
+        when(outboxStateRepository.getOrCreateOutboxState(42L)).thenReturn(outboxState);
 
         when(localStore.getOutboxStateRepository()).thenReturn(outboxStateRepository);
         controller.addListener(listener);
