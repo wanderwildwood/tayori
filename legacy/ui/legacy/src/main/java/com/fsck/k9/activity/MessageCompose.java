@@ -69,6 +69,7 @@ import com.fsck.k9.message.html.DisplayHtml;
 import net.thunderbird.feature.mail.message.composer.signature.HtmlSignatureSanitizer;
 import com.fsck.k9.ui.helper.DisplayHtmlUiFactory;
 import com.fsck.k9.view.MessageWebView;
+import com.fsck.k9.view.PasteOnHold;
 import com.fsck.k9.view.SelectionMenu;
 import com.fsck.k9.view.WebViewConfigProvider;
 import kotlin.Unit;
@@ -420,6 +421,13 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         applyIncognitoKeyboardSetting(messageContentView);
         SelectionMenu.INSTANCE.fold(messageContentView, getString(R.string.send_alternate_action));
         SelectionMenu.INSTANCE.fold(subjectView, getString(R.string.send_alternate_action));
+        // A press and hold that selects nothing offers Paste in every field that is written in, also where
+        // Android's own caret menu does not come up.
+        PasteOnHold.attach(messageContentView);
+        PasteOnHold.attach(subjectView);
+        for (int recipientFieldId : new int[] { R.id.to, R.id.cc, R.id.bcc, R.id.reply_to }) {
+            PasteOnHold.attach((EditText) findViewById(recipientFieldId));
+        }
 
         attachmentsView = findViewById(R.id.attachments);
 
