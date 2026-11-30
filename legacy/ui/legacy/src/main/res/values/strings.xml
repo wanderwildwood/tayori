@@ -1230,4 +1230,6 @@ You can keep this message and use it as a backup for your secret key. If you wan
     <string name="outbox_not_sent_certificate">Not sent: the mail server\'s certificate wasn\'t accepted.</string>
     <!-- The same, for a message the Outbox passes over because it is marked as a draft. -->
     <string name="outbox_not_sent_draft">Not sent: this message is a draft.</string>
+    <!-- Shown in place of an Outbox message's preview when the mail server accepted it but it could not yet be put in the Sent folder. It is never sent again. -->
+    <string name="outbox_sent_not_filed">Sent. Not yet filed in Sent. Choose Send messages to file it.</string>
 </resources>

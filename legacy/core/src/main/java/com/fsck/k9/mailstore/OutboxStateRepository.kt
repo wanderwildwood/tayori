@@ -113,6 +113,23 @@ constructor(
         }
     }
 
+    /**
+     * Keeps that the mail server has accepted the message, at once after it did: from then on the
+     * message is never sent again, whatever happens when it is filed in the Sent folder. Any reason
+     * kept from an earlier failed try is cleared.
+     */
+    fun setSent(messageId: Long) {
+        database.execute(false) { db ->
+            val contentValues = ContentValues().apply {
+                put(COLUMN_SEND_STATE, SendState.SENT.databaseName)
+                put(COLUMN_ERROR_TIMESTAMP, 0)
+                putNull(COLUMN_ERROR)
+            }
+
+            db.update(TABLE_NAME, contentValues, "$COLUMN_MESSAGE_ID = ?", arrayOf(messageId.toString()))
+        }
+    }
+
     fun setSendAttemptsExceeded(messageId: Long) {
         @OptIn(ExperimentalTime::class)
         val sendErrorTimestamp = clock.now().toEpochMilliseconds()
@@ -182,7 +199,8 @@ constructor(
     /**
      * Gives every message in the Outbox a fresh start, as when it was first sent: asked for by
      * choosing Send messages, so a message given up on is tried again. Tries made on their own
-     * still stop after [com.fsck.k9.K9.MAX_SEND_ATTEMPTS].
+     * still stop after [com.fsck.k9.K9.MAX_SEND_ATTEMPTS]. A message the server has already
+     * accepted stays sent: only its filing in the Sent folder is tried again.
      */
     fun resetAll() {
         database.execute(false) { db ->
@@ -193,7 +211,12 @@ constructor(
                 putNull(COLUMN_ERROR)
             }
 
-            db.update(TABLE_NAME, contentValues, null, null)
+            db.update(
+                TABLE_NAME,
+                contentValues,
+                "$COLUMN_SEND_STATE IS NOT ?",
+                arrayOf(SendState.SENT.databaseName),
+            )
         }
     }
 

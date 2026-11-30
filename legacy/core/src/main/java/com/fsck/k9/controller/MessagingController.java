@@ -1654,6 +1654,13 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
                     OutboxState outboxState = outboxStateRepository.getOrCreateOutboxState(messageId);
 
                     SendState sendState = outboxState.getSendState();
+                    if (sendState == SendState.SENT) {
+                        // The server accepted it on an earlier round; only the filing failed. It is never sent
+                        // again, and a filing that fails is not a failed send.
+                        Log.i("Message %s was sent before; filing it in the Sent folder", message.getUid());
+                        fileSentMessage(account, localStore, outboxStateRepository, message, messageId);
+                        continue;
+                    }
                     if (sendState != SendState.READY) {
                         Log.v("Skipping sending message %s (reason: %s - %s)", message.getUid(),
                             sendState.getDatabaseName(), outboxState.getSendError());
@@ -1685,15 +1692,19 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
                         Log.i("Sending message with UID %s", message.getUid());
                         backend.sendMessage(message);
 
-                        message.setFlag(Flag.X_SEND_IN_PROGRESS, false);
-                        message.setFlag(Flag.SEEN, true);
+                        // The server has accepted the message: it counts as sent from here on. Kept before
+                        // anything else is done with it, so that nothing failing afterwards (filing it in the
+                        // Sent folder above all) can leave it to be sent a second time. Only a crash or the
+                        // app being stopped in the moment between the server's answer and this write can.
+                        outboxStateRepository.setSent(messageId);
+
                         progress++;
                         for (MessagingListener l : getListeners()) {
                             l.synchronizeMailboxProgress(account, outboxFolderId, progress, todo);
                         }
-                        moveOrDeleteSentMessage(account, localStore, message);
 
-                        outboxStateRepository.removeOutboxState(messageId);
+                        // Never throws: a failed filing is kept with the message and tried again, not sent again.
+                        fileSentMessage(account, localStore, outboxStateRepository, message, messageId);
                     } catch (AuthenticationFailedException e) {
                         outboxStateRepository.decrementSendAttempts(messageId);
                         outboxStateRepository.setLastError(messageId, ThrowableExtensions.getRootCauseMessage(e));
@@ -1762,14 +1773,46 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
         }
     }
 
+    /**
+     * Files a message the server has accepted in the Sent folder, or takes it out of the Outbox when
+     * there is no Sent folder to keep it in. A failure is kept as the message's reason and the filing
+     * is tried again on the next round; it is never counted as a failed send, and never sends again.
+     *
+     * @return whether the message has left the Outbox.
+     */
+    private boolean fileSentMessage(LegacyAccountDto account, LocalStore localStore,
+        OutboxStateRepository outboxStateRepository, LocalMessage message, long messageId) {
+        try {
+            message.setFlag(Flag.X_SEND_IN_PROGRESS, false);
+            message.setFlag(Flag.SEEN, true);
+
+            moveOrDeleteSentMessage(account, localStore, message);
+
+            outboxStateRepository.removeOutboxState(messageId);
+            return true;
+        } catch (Throwable e) {
+            Log.e(e, "Sent message could not be filed in the Sent folder; it will not be sent again");
+            try {
+                outboxStateRepository.setLastError(messageId, ThrowableExtensions.getRootCauseMessage(e));
+            } catch (Exception inner) {
+                Log.e(inner, "Could not keep why the sent message was not filed");
+            }
+            return false;
+        }
+    }
+
     private void moveOrDeleteSentMessage(LegacyAccountDto account, LocalStore localStore, LocalMessage message)
         throws MessagingException {
-        if (!account.hasSentFolder() || !account.isUploadSentMessages()) {
+        LocalFolder sentFolder = account.hasSentFolder() && account.isUploadSentMessages()
+            ? localStore.getFolder(account.getSentFolderId())
+            : null;
+        if (sentFolder == null || !sentFolder.exists()) {
+            // No Sent folder, the account set not to keep sent mail, or the folder gone since: the message
+            // simply leaves the Outbox.
             Log.i("Not uploading sent message; deleting local message");
             message.destroy();
         } else {
             long sentFolderId = account.getSentFolderId();
-            LocalFolder sentFolder = localStore.getFolder(sentFolderId);
             sentFolder.open();
             String sentFolderServerId = sentFolder.getServerId();
             Log.i("Moving sent message to folder '%s' (%d)", sentFolderServerId, sentFolderId);

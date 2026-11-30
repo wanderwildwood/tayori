@@ -6,9 +6,7 @@ import com.fsck.k9.contacts.ContactLetterBitmapCreator
 import com.fsck.k9.helper.MessageHelper
 import com.fsck.k9.mailstore.LocalStoreProvider
 import com.fsck.k9.mailstore.MessageColumns
-import com.fsck.k9.mailstore.SendState
 import com.fsck.k9.search.getLegacyAccounts
-import com.fsck.k9.ui.R
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.android.account.SortType
@@ -100,16 +98,8 @@ class MessageListLoader(
         return try {
             localStoreProvider.getInstanceByLegacyAccount(account).outboxStateRepository.getOutboxStates()
                 .mapValues { (_, state) ->
-                    val reason = state.sendError?.trim()?.takeIf { it.isNotEmpty() }
-                    val failed = state.sendErrorTimestamp > 0 || state.sendState != SendState.READY
-                    if (!failed) {
-                        res.getString(R.string.outbox_waiting)
-                    } else if (reason != null) {
-                        NotSentReason.of(reason)?.let { res.getString(it.text) }
-                            ?: res.getString(R.string.outbox_not_sent, reason)
-                    } else {
-                        res.getString(R.string.outbox_not_sent_no_reason)
-                    }
+                    val line = OutboxLine.of(state)
+                    if (line.reason != null) res.getString(line.text, line.reason) else res.getString(line.text)
                 }
         } catch (e: Exception) {
             Log.e(e, "Could not read why Outbox messages were not sent")

@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import android.content.Context;
 import net.thunderbird.core.android.account.LegacyAccountDto;
@@ -30,6 +31,7 @@ import com.fsck.k9.mailstore.LocalFolder;
 import com.fsck.k9.mailstore.LocalMessage;
 import com.fsck.k9.mailstore.LocalStore;
 import com.fsck.k9.mailstore.LocalStoreProvider;
+import app.k9mail.legacy.mailstore.MessageStore;
 import app.k9mail.legacy.mailstore.MessageStoreManager;
 import com.fsck.k9.mailstore.OutboxState;
 import com.fsck.k9.mailstore.OutboxStateRepository;
@@ -71,6 +73,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -465,6 +468,118 @@ public class MessagingControllerTest extends K9RobolectricTest {
 
         verify(outboxStateRepository).setLastError(42L, "554 5.7.1 Message rejected");
         verify(outboxStateRepository).setSendAttemptError(42L, "554 5.7.1 Message rejected");
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_whenSentMessageCannotBeFiled_shouldKeepItSentAndNeverSendItAgain()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        MessageStore messageStore = setupSentFolder(true);
+        AtomicReference<OutboxState> state = new AtomicReference<>(new OutboxState(SendState.READY, 0, null, 0));
+        when(outboxStateRepository.getOrCreateOutboxState(42L)).thenAnswer(invocation -> state.get());
+        doAnswer((Answer<Void>) invocation -> {
+            state.set(new OutboxState(SendState.SENT, 1, null, 0));
+            return null;
+        }).when(outboxStateRepository).setSent(42L);
+        when(messageStore.moveMessage(42L, SENT_FOLDER_ID))
+            .thenThrow(new IllegalStateException("Couldn't move message"))
+            .thenReturn(99L);
+
+        controller.sendPendingMessagesSynchronous(account);
+
+        InOrder ordering = inOrder(backend, outboxStateRepository, messageStore);
+        ordering.verify(backend).sendMessage(localMessageToSend1);
+        ordering.verify(outboxStateRepository).setSent(42L);
+        ordering.verify(messageStore).moveMessage(42L, SENT_FOLDER_ID);
+        verify(outboxStateRepository).setLastError(42L, "IllegalStateException: Couldn't move message");
+        verify(outboxStateRepository, never()).removeOutboxState(42L);
+        verify(outboxStateRepository, never()).decrementSendAttempts(42L);
+        verify(outboxStateRepository, never()).setSendAttemptsExceeded(42L);
+        verify(outboxStateRepository, never()).setSendAttemptError(eq(42L), anyString());
+        verify(localMessageToSend1, never()).setFlag(Flag.X_SEND_FAILED, true);
+        verify(notificationController, never()).showSendFailedNotification(eq(account), ArgumentMatchers.any());
+
+        controller.sendPendingMessagesSynchronous(account);
+
+        verify(backend, times(1)).sendMessage(localMessageToSend1);
+        verify(outboxStateRepository, times(1)).incrementSendAttempts(42L);
+        verify(messageStore, times(2)).moveMessage(42L, SENT_FOLDER_ID);
+        verify(outboxStateRepository).removeOutboxState(42L);
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_withMessageSentBefore_shouldOnlyFileIt() throws MessagingException {
+        setupAccountWithMessageToSend();
+        MessageStore messageStore = setupSentFolder(true);
+        when(outboxStateRepository.getOrCreateOutboxState(42L))
+            .thenReturn(new OutboxState(SendState.SENT, 1, "Couldn't move message", 1000L));
+        when(messageStore.moveMessage(42L, SENT_FOLDER_ID)).thenReturn(99L);
+
+        controller.sendPendingMessagesSynchronous(account);
+
+        verify(backend, never()).sendMessage(localMessageToSend1);
+        verify(outboxStateRepository, never()).incrementSendAttempts(42L);
+        verify(messageStore).moveMessage(42L, SENT_FOLDER_ID);
+        verify(outboxStateRepository).removeOutboxState(42L);
+        verify(notificationController, never()).showSendFailedNotification(eq(account), ArgumentMatchers.any());
+        verify(notificationController).clearSendFailedNotification(account);
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_whenSendFails_shouldNotMarkItSentAndTryItAgain()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        MessageStore messageStore = setupSentFolder(true);
+        doThrow(new MessagingException("Read timed out")).when(backend).sendMessage(localMessageToSend1);
+
+        controller.sendPendingMessagesSynchronous(account);
+        controller.sendPendingMessagesSynchronous(account);
+
+        verify(backend, times(2)).sendMessage(localMessageToSend1);
+        verify(outboxStateRepository, never()).setSent(42L);
+        verify(outboxStateRepository, times(2)).setLastError(42L, "Read timed out");
+        verify(messageStore, never()).moveMessage(42L, SENT_FOLDER_ID);
+        verify(outboxStateRepository, never()).removeOutboxState(42L);
+        verify(notificationController, times(2)).showSendFailedNotification(eq(account), ArgumentMatchers.any());
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_withSentFolderGone_shouldTakeSentMessageOutOfOutbox()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        MessageStore messageStore = setupSentFolder(false);
+
+        controller.sendPendingMessagesSynchronous(account);
+
+        InOrder ordering = inOrder(outboxStateRepository, localMessageToSend1);
+        ordering.verify(outboxStateRepository).setSent(42L);
+        ordering.verify(localMessageToSend1).destroy();
+        ordering.verify(outboxStateRepository).removeOutboxState(42L);
+        verify(messageStore, never()).moveMessage(42L, SENT_FOLDER_ID);
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_withAccountNotKeepingSentMail_shouldTakeSentMessageOutOfOutbox()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        MessageStore messageStore = setupSentFolder(true);
+        account.setUploadSentMessages(false);
+
+        controller.sendPendingMessagesSynchronous(account);
+
+        verify(outboxStateRepository).setSent(42L);
+        verify(localMessageToSend1).destroy();
+        verify(outboxStateRepository).removeOutboxState(42L);
+        verify(messageStore, never()).moveMessage(42L, SENT_FOLDER_ID);
+    }
+
+    private MessageStore setupSentFolder(boolean sentFolderExists) throws MessagingException {
+        account.setUploadSentMessages(true);
+        when(sentFolder.exists()).thenReturn(sentFolderExists);
+        when(sentFolder.isLocalOnly()).thenReturn(true);
+        MessageStore messageStore = mock(MessageStore.class);
+        when(messageStoreManager.getMessageStore(account)).thenReturn(messageStore);
+        return messageStore;
     }
 
     private void setupAccountWithMessageToSend() throws MessagingException {
