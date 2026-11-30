@@ -62,6 +62,9 @@ class PasteOnHold private constructor(private val field: TextView) {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = dismiss()
             override fun afterTextChanged(s: Editable?) = Unit
         })
+        // Watched on the window, so the field keeps its own focus listener. The bar belongs to this
+        // field's caret: once the caret is somewhere else, the bar goes.
+        field.viewTreeObserver.addOnGlobalFocusChangeListener { _, now -> if (now !== field) dismiss() }
     }
 
     private fun offer() {
@@ -86,7 +89,9 @@ class PasteOnHold private constructor(private val field: TextView) {
                     // Closed first: the pasted words change the text, which would close it a second time.
                     shown = null
                     mode.finish()
-                    if (item.itemId == android.R.id.paste) field.onTextContextMenuItem(android.R.id.paste)
+                    if (item.itemId == android.R.id.paste && field.isFocused) {
+                        field.onTextContextMenuItem(android.R.id.paste)
+                    }
                     return true
                 }
                 override fun onDestroyActionMode(mode: ActionMode) {
