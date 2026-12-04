@@ -26,7 +26,12 @@ class NotificationSettingsUpdater(
 
     @RequiresApi(Build.VERSION_CODES.O)
     fun updateNotificationSettings(account: LegacyAccountDto) {
-        val notificationConfiguration = notificationChannelManager.getNotificationConfiguration(account)
+        val notificationConfiguration = notificationChannelManager.getNotificationConfiguration(account) ?: run {
+            // No channel to read from: the account's settings stay as they are, and the regular
+            // channel update recreates the missing channel from them in the background.
+            notificationChannelManager.updateChannels()
+            return
+        }
         val notificationSettings = notificationConfigurationConverter.convert(account, notificationConfiguration)
 
         if (notificationSettings != account.notificationSettings) {

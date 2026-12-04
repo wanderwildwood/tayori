@@ -161,9 +161,9 @@ class NotificationChannelManager(
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
-    fun getNotificationConfiguration(account: LegacyAccountDto): NotificationConfiguration {
+    fun getNotificationConfiguration(account: LegacyAccountDto): NotificationConfiguration? {
         val channelId = getChannelIdFor(account, ChannelType.MESSAGES)
-        val notificationChannel = notificationManager.getNotificationChannel(channelId)
+        val notificationChannel = notificationManager.getNotificationChannel(channelId) ?: return null
 
         return NotificationConfiguration(
             sound = notificationChannel.sound,
@@ -178,7 +178,14 @@ class NotificationChannelManager(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
 
         val oldChannelId = getChannelIdFor(account, ChannelType.MESSAGES)
-        val oldNotificationChannel = notificationManager.getNotificationChannel(oldChannelId)
+        val oldNotificationChannel: NotificationChannel? = notificationManager.getNotificationChannel(oldChannelId)
+
+        if (oldNotificationChannel == null) {
+            // Nothing to copy from, so create the channel (and its group) from the account's settings.
+            Log.v("NotificationChannel(%s) is missing. Creating it from the app's settings.", oldChannelId)
+            addChannelsForAccounts(notificationManager, listOf(account))
+            return
+        }
 
         if (oldNotificationChannel.matches(account)) {
             Log.v("Not recreating NotificationChannel. The current one already matches the app's settings.")
@@ -240,9 +247,8 @@ class NotificationChannelManager(
     private fun NotificationChannel.setPropertiesFrom(account: LegacyAccountDto) {
         val notificationSettings = account.notificationSettings
 
-        if (notificationSettings.isRingEnabled) {
-            setSound(notificationSettings.ringtone?.toUri(), Notification.AUDIO_ATTRIBUTES_DEFAULT)
-        }
+        // No ring: no sound, rather than the system default a new channel would otherwise get.
+        setSound(notificationSettings.ringtoneUri, Notification.AUDIO_ATTRIBUTES_DEFAULT)
 
         notificationSettings.light.toColor(account.chipColor)?.let { lightColor ->
             this.lightColor = lightColor
