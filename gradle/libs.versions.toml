@@ -122,6 +122,7 @@ safeContentResolver = "1.0.0"
 searchPreference = "2.7.3"
 spotlessPlugin = "8.10.2"
 tbMobileComponents = "0.1.0-SNAPSHOT"
+tbMobileComponentsOutcome = "0.1.0"
 timber = "5.0.1"
 turbine = "1.2.1"
 uri = "0.0.21"
@@ -315,7 +316,7 @@ preferencex-datetimepicker = { module = "com.takisoft.preferencex:preferencex-da
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 safeContentResolver = { module = "de.cketti.safecontentresolver:safe-content-resolver-v21", version.ref = "safeContentResolver" }
 searchPreference = { module = "com.github.ByteHamster:SearchPreference", version.ref = "searchPreference" }
-tb-mobile-components-core-outcome = { module = "net.thunderbird.components.core:outcome", version.ref = "tbMobileComponents" }
+tb-mobile-components-core-outcome = { module = "net.thunderbird.components.core:outcome", version.ref = "tbMobileComponentsOutcome" }
 tb-mobile-components-ui-bolt = { module = "net.thunderbird.components.ui.bolt:bolt", version.ref = "tbMobileComponents" }
 tb-mobile-components-ui-testing = { module = "net.thunderbird.components.ui:testing", version.ref = "tbMobileComponents" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
