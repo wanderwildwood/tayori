@@ -20,7 +20,7 @@ android {
         applicationId = "com.wanderwildwood.tayori"
         testApplicationId = "com.wanderwildwood.tayori.tests"
 
-        versionCode = 72
+        versionCode = 73
         versionName = "0.1.72"
 
         buildConfigField("String", "CLIENT_INFO_APP_NAME", "\"tayori\"")
