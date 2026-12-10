@@ -80,7 +80,7 @@ internal class LoadFolderInformationSideEffect(
                 remoteFolderQueryRepository
                     .getAllByAccountId(accountId)
                     .fold(onSuccess = { it }, onFailure = { emptyList() })
-                    .first { it.id == folderId }
+                    .firstOrNull { it.id == folderId }
             } else {
                 null
             }
