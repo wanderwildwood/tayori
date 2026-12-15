@@ -111,6 +111,54 @@ class AccountLabelTest {
         assertEquals(mapOf("me@x.test" to "x.test"), AccountLabels.forIdentities(listOf("" to "me@x.test")))
     }
 
+    /** Builds an address from its parts. */
+    private fun at(local: String, domain: String) = "$local@$domain"
+
+    @Test
+    fun `two mail accounts with one identity each show their account names`() {
+        val accounts = listOf(
+            Triple("1", "Ada", at("ada.whitlock", "mail.test")),
+            Triple("2", "Tomas", at("tomas.reyes", "mail.test")),
+        )
+        val accountLabels = AccountLabels.forAccounts(accounts)
+        val identityLabels = AccountLabels.forAllIdentities(
+            accounts.map { (id, _, email) -> id to listOf("" to email) },
+            accountLabels,
+        )
+        fun row(id: String, to: String) =
+            AccountLabels.badge(listOf(to), identityLabels.getValue(id), accountLabels.getValue(id))
+        assertEquals("Ada", row("1", at("ada.whitlock", "mail.test")))
+        assertEquals("Tomas", row("2", at("tomas.reyes", "mail.test")))
+    }
+
+    @Test
+    fun `an identity label another account also prints gives way to the account name`() {
+        val accountLabels = mapOf("1" to "Home", "2" to "Work")
+        val identityLabels = AccountLabels.forAllIdentities(
+            listOf(
+                "1" to listOf("" to at("ada", "mail.test"), "" to at("ada", "studio.test")),
+                "2" to listOf("" to at("tomas", "mail.test"), "" to at("tomas", "office.test")),
+            ),
+            accountLabels,
+        )
+        fun row(id: String, to: String, accountLabel: String) =
+            AccountLabels.badge(listOf(to), identityLabels.getValue(id), accountLabel)
+        assertEquals("Home", row("1", at("ada", "mail.test"), "Home"))
+        assertEquals("Work", row("2", at("tomas", "mail.test"), "Work"))
+        assertEquals("studio.test", row("1", at("ada", "studio.test"), "Home"))
+        assertEquals("office.test", row("2", at("tomas", "office.test"), "Work"))
+    }
+
+    @Test
+    fun `identity labels that no other account prints are kept`() {
+        val identityLabels = AccountLabels.forAllIdentities(
+            listOf("1" to identities, "2" to listOf("" to at("me", "y.test"))),
+            mapOf("1" to "acct", "2" to "me"),
+        )
+        assertEquals(AccountLabels.forIdentities(identities), identityLabels["1"])
+        assertEquals(emptyMap(), identityLabels["2"])
+    }
+
     @Test
     fun `the description the app fills in is not taken for one the user set`() {
         val labels = AccountLabels.forIdentities(

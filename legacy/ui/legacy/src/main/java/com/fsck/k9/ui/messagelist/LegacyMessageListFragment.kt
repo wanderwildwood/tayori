@@ -886,31 +886,34 @@ class LegacyMessageListFragment :
     }
 
     private val messageListAppearance: MessageListAppearance
-        get() = MessageListAppearance(
-            fontSizes = K9.fontSizes,
-            previewLines = messageListSettings.previewLines,
-            stars = !isOutbox && generalSettingsManager.getConfig().display.inboxSettings.isShowMessageListStars,
-            senderAboveSubject = generalSettingsManager
-                .getConfig()
-                .display
-                .inboxSettings
-                .isMessageListSenderAboveSubject,
-            showContactPicture = messageListSettings.isShowContactPicture,
-            showingThreadedList = showingThreadedList,
-            backGroundAsReadIndicator = messageListSettings.isUseBackgroundAsUnreadIndicator,
-            showAccountIndicator = isShowAccountIndicator,
-            density = messageListSettings.uiDensity,
-            dateTimeFormat = messageListSettings.dateTimeFormat,
-            accountLabels = AccountLabels.forAccounts(
-                accountManager.getAccounts().map { Triple(it.uuid, it.profile.name, it.email) },
-            ),
-            identityLabels = accountManager.getAccounts().associate { account ->
-                account.uuid to AccountLabels.forIdentities(
-                    account.identities.map { it.description.orEmpty() to it.email.orEmpty() },
+        get() {
+            val accounts = accountManager.getAccounts()
+            val accountLabels = AccountLabels.forAccounts(accounts.map { Triple(it.uuid, it.profile.name, it.email) })
+            return MessageListAppearance(
+                fontSizes = K9.fontSizes,
+                previewLines = messageListSettings.previewLines,
+                stars = !isOutbox && generalSettingsManager.getConfig().display.inboxSettings.isShowMessageListStars,
+                senderAboveSubject = generalSettingsManager
+                    .getConfig()
+                    .display
+                    .inboxSettings
+                    .isMessageListSenderAboveSubject,
+                showContactPicture = messageListSettings.isShowContactPicture,
+                showingThreadedList = showingThreadedList,
+                backGroundAsReadIndicator = messageListSettings.isUseBackgroundAsUnreadIndicator,
+                showAccountIndicator = isShowAccountIndicator,
+                density = messageListSettings.uiDensity,
+                dateTimeFormat = messageListSettings.dateTimeFormat,
+                accountLabels = accountLabels,
+                identityLabels = AccountLabels.forAllIdentities(
+                    accounts.map { account ->
+                        account.uuid to account.identities.map { it.description.orEmpty() to it.email.orEmpty() }
+                    },
+                    accountLabels,
                     ignoredDescriptions = setOf(getString(R.string.default_identity_description)),
-                )
-            },
-        )
+                ),
+            )
+        }
 
     private fun getFolderInfoHolder(account: LegacyAccount, folderId: Long): FolderInfoHolder {
         val localStore = localStoreProvider.getInstanceByLegacyAccount(account)

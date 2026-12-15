@@ -45,6 +45,28 @@ object AccountLabels {
         return resolve(options)
     }
 
+    /**
+     * The identity labels of every account, by account id. [accounts] are (id, identities as
+     * (description, address)); [accountLabels] are the labels from [forAccounts]. An account with
+     * one identity gets none, so its rows show the account's own label. An identity label that
+     * another account also prints (two mail accounts on one domain) is dropped the same way.
+     */
+    fun forAllIdentities(
+        accounts: List<Pair<String, List<Pair<String, String>>>>,
+        accountLabels: Map<String, String>,
+        ignoredDescriptions: Set<String> = emptySet(),
+    ): Map<String, Map<String, String>> {
+        val perAccount = accounts.associate { (id, identities) ->
+            id to if (identities.size > 1) forIdentities(identities, ignoredDescriptions) else emptyMap()
+        }
+        fun takenElsewhere(id: String, label: String): Boolean {
+            val text = label.lowercase()
+            return perAccount.any { (other, labels) -> other != id && labels.values.any { it.lowercase() == text } } ||
+                accountLabels.any { (other, accountLabel) -> other != id && accountLabel.lowercase() == text }
+        }
+        return perAccount.mapValues { (id, labels) -> labels.filterValues { !takenElsewhere(id, it) } }
+    }
+
     /** The badge for a message: its identity's label when one of [recipients] matches, else [accountLabel]. */
     fun badge(recipients: List<String>, identityLabels: Map<String, String>, accountLabel: String): String =
         recipients.firstNotNullOfOrNull { identityLabels[normalize(it)] } ?: accountLabel
