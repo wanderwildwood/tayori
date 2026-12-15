@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.res.AssetManager
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -57,6 +58,7 @@ class DependencyInjectionTest {
                 InteractionMode::class,
                 NotificationManager::class,
                 Resources::class,
+                SharedPreferences::class,
                 Storage::class,
                 ConfigId::class,
             ),
