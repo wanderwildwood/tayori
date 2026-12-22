@@ -1,16 +1,18 @@
 package com.fsck.k9.controller;
 
 
+import java.io.IOException;
+import java.net.SocketException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import javax.net.ssl.SSLException;
 
 import android.content.Context;
 import net.thunderbird.core.android.account.LegacyAccountDto;
-import net.thunderbird.core.android.network.ConnectivityManager;
 import net.thunderbird.core.featureflag.FeatureFlagProvider;
 import net.thunderbird.core.featureflag.FeatureFlagResult.Disabled;
 import app.k9mail.legacy.message.controller.SimpleMessagingListener;
@@ -69,6 +71,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.shadows.ShadowLog;
 
 import static java.util.Collections.emptyList;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.nullable;
@@ -78,7 +81,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -120,8 +122,6 @@ public class MessagingControllerTest extends K9RobolectricTest {
     private NotificationStrategy notificationStrategy;
     @Mock
     private SendMailWorkerManager sendMailWorkerManager;
-    @Mock
-    private ConnectivityManager connectivityManager;
     private OutboxFolderManager fakeOutboxFolderManager;
 
     private Context appContext;
@@ -181,8 +181,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
             syncLogger,
             notificationManager,
             fakeOutboxFolderManager,
-            sendMailWorkerManager,
-            connectivityManager
+            sendMailWorkerManager
         );
 
         configureAccount();
@@ -596,10 +595,74 @@ public class MessagingControllerTest extends K9RobolectricTest {
     }
 
     @Test
-    public void finishPendingSends_afterSendTriedOnline_shouldNotSendAgain() throws MessagingException {
+    public void sendPendingMessagesSynchronous_whenConnectionFailsBeforeMessageIsOut_shouldReportIt()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        doThrow(new MessagingException("Unable to send message", false, new SocketException("Connection reset")))
+            .when(backend).sendMessage(localMessageToSend1);
+
+        assertTrue(controller.sendPendingMessagesSynchronous(account));
+
+        verify(outboxStateRepository).incrementSendAttempts(42L);
+        verify(outboxStateRepository, never()).setSendAttemptsExceeded(42L);
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_whenTlsHandshakeIsCutOff_shouldReportIt() throws MessagingException {
+        setupAccountWithMessageToSend();
+        doAnswer(invocation -> {
+            throw new SSLException("Connection closed by peer");
+        }).when(backend).sendMessage(localMessageToSend1);
+
+        assertTrue(controller.sendPendingMessagesSynchronous(account));
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_whenConnectionFailsAfterWholeMessage_shouldNotAskForAnotherTry()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        doThrow(new MessagingException("Unable to send message", true, new SocketException("Connection reset")))
+            .when(backend).sendMessage(localMessageToSend1);
+
+        assertFalse(controller.sendPendingMessagesSynchronous(account));
+
+        verify(outboxStateRepository).setSendAttemptError(42L, "Unable to send message");
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_whenConnectionFailsOnLastAttempt_shouldNotAskForAnotherTry()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        when(outboxStateRepository.getOrCreateOutboxState(42L))
+            .thenReturn(new OutboxState(SendState.READY, K9.MAX_SEND_ATTEMPTS - 1, null, 0));
+        doThrow(new MessagingException("Unable to send message", false, new SocketException("Connection reset")))
+            .when(backend).sendMessage(localMessageToSend1);
+
+        assertFalse(controller.sendPendingMessagesSynchronous(account));
+
+        verify(outboxStateRepository).setSendAttemptsExceeded(42L);
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_whenFailureIsNotTheConnection_shouldNotAskForAnotherTry()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        doThrow(new MessagingException("451 Try again later"))
+            .doThrow(new AuthenticationFailedException("Test", new IOException("Test")))
+            .doThrow(new CertificateValidationException(emptyList(), new SSLException("Test")))
+            .when(backend).sendMessage(localMessageToSend1);
+
+        assertFalse(controller.sendPendingMessagesSynchronous(account));
+        assertFalse(controller.sendPendingMessagesSynchronous(account));
+        assertFalse(controller.sendPendingMessagesSynchronous(account));
+
+        verify(backend, times(3)).sendMessage(localMessageToSend1);
+    }
+
+    @Test
+    public void finishPendingSends_afterMessageWasSent_shouldNotSendAgain() throws MessagingException {
         setupAccountWithMessageToSend();
         OutboxFolderManagerKt.getOutboxFolderIdSync(fakeOutboxFolderManager, accountUuid, true);
-        when(connectivityManager.isNetworkAvailable()).thenReturn(true);
 
         controller.sendPendingMessages(account, null);
         boolean first = controller.finishPendingSends(account, () -> false);
@@ -611,21 +674,36 @@ public class MessagingControllerTest extends K9RobolectricTest {
     }
 
     @Test
-    public void finishPendingSends_afterSendFailedOffline_shouldSendOnceMore() throws MessagingException {
+    public void finishPendingSends_afterConnectionFailed_shouldSendOnceMore() throws MessagingException {
         setupAccountWithMessageToSend();
         OutboxFolderManagerKt.getOutboxFolderIdSync(fakeOutboxFolderManager, accountUuid, true);
-        when(connectivityManager.isNetworkAvailable()).thenReturn(false, true);
-        doThrow(new MessagingException("No network")).doNothing().when(backend).sendMessage(localMessageToSend1);
+        doThrow(new MessagingException("Unable to send message", false, new SocketException("Connection reset")))
+            .doNothing().when(backend).sendMessage(localMessageToSend1);
 
         controller.sendPendingMessages(account, null);
-        // The job waits for a network, so the first try is over by the time it runs.
-        verify(connectivityManager, timeout(5000)).isNetworkAvailable();
-        // True whether or not the first try had been marked over yet: a wait that ends offline asks for another.
+        // False if it only waited for the first try, true if that was over and it made the second one itself.
         boolean done = controller.finishPendingSends(account, () -> false)
             || controller.finishPendingSends(account, () -> false);
 
         assertTrue(done);
         verify(backend, times(2)).sendMessage(localMessageToSend1);
+    }
+
+    @Test
+    public void finishPendingSends_afterConnectionFailedWithWholeMessageOut_shouldNotSendAgain()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        OutboxFolderManagerKt.getOutboxFolderIdSync(fakeOutboxFolderManager, accountUuid, true);
+        doThrow(new MessagingException("Unable to send message", true, new SocketException("Connection reset")))
+            .when(backend).sendMessage(localMessageToSend1);
+
+        controller.sendPendingMessages(account, null);
+        boolean first = controller.finishPendingSends(account, () -> false);
+        boolean second = controller.finishPendingSends(account, () -> false);
+
+        assertTrue(first);
+        assertTrue(second);
+        verify(backend, times(1)).sendMessage(localMessageToSend1);
     }
 
     private void setupAccountWithMessageToSend() throws MessagingException {

@@ -12,7 +12,6 @@ import com.fsck.k9.mailstore.SaveMessageDataCreator
 import com.fsck.k9.mailstore.SpecialLocalFoldersCreator
 import com.fsck.k9.notification.NotificationController
 import com.fsck.k9.notification.NotificationStrategy
-import net.thunderbird.core.android.network.ConnectivityManager
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.logging.Logger
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
@@ -43,7 +42,6 @@ val controllerModule = module {
             get<NotificationManager>(),
             get<OutboxFolderManager>(),
             get<SendMailWorkerManager>(),
-            get<ConnectivityManager>(),
         )
     } binds arrayOf(MessagingControllerRegistry::class)
 

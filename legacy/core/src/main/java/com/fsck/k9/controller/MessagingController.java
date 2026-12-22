@@ -1,6 +1,7 @@
 package com.fsck.k9.controller;
 
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -85,7 +86,6 @@ import kotlin.jvm.functions.Function0;
 import kotlinx.coroutines.Dispatchers;
 import net.thunderbird.core.android.account.DeletePolicy;
 import net.thunderbird.core.android.account.LegacyAccountDto;
-import net.thunderbird.core.android.network.ConnectivityManager;
 import net.thunderbird.core.common.exception.MessagingException;
 import net.thunderbird.core.common.exception.ThrowableExtensions;
 import net.thunderbird.core.common.mail.Flag;
@@ -156,7 +156,6 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
     private final NotificationSenderCompat notificationSender;
     private final NotificationDismisserCompat notificationDismisser;
     private final SendMailWorkerManager sendMailWorkerManager;
-    private final ConnectivityManager connectivityManager;
     private final OutboxSendTracker outboxSendTracker = new OutboxSendTracker();
 
     private volatile boolean stopped = false;
@@ -184,8 +183,7 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
         Logger syncDebugLogger,
         NotificationManager notificationManager,
         OutboxFolderManager outboxFolderManager,
-        SendMailWorkerManager sendMailWorkerManager,
-        ConnectivityManager connectivityManager
+        SendMailWorkerManager sendMailWorkerManager
     ) {
         this.context = context;
         this.notificationController = notificationController;
@@ -204,7 +202,6 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
         this.notificationDismisser = new NotificationDismisserCompat(notificationManager);
         this.outboxFolderManager = outboxFolderManager;
         this.sendMailWorkerManager = sendMailWorkerManager;
-        this.connectivityManager = connectivityManager;
 
         controllerThread = new Thread(new Runnable() {
             @Override
@@ -1522,21 +1519,7 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
     public void sendPendingMessages(final LegacyAccountDto account,
         MessagingListener listener) {
         logIfHeldUp("sendPendingMessages");
-        putSend("sendPendingMessages", account, listener, new Runnable() {
-            @Override
-            public void run() {
-                if (OutboxFolderManagerKt.hasPendingMessagesSync(outboxFolderManager, account.getUuid())) {
-
-                    showSendingNotificationIfNecessary(account);
-
-                    try {
-                        sendPendingMessagesSynchronous(account);
-                    } finally {
-                        clearSendingNotificationIfNecessary(account);
-                    }
-                }
-            }
-        });
+        putSend("sendPendingMessages", account, listener, () -> sendOutboxWithNotification(account));
     }
 
     /**
@@ -1545,55 +1528,55 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
      */
     public void retryPendingMessages(final LegacyAccountDto account, MessagingListener listener) {
         logIfHeldUp("retryPendingMessages");
-        putSend("retryPendingMessages", account, listener, new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    localStoreProvider.getInstance(account).getOutboxStateRepository().resetAll();
-                } catch (Exception e) {
-                    Log.e(e, "Could not give the Outbox a fresh start");
-                }
-                if (OutboxFolderManagerKt.hasPendingMessagesSync(outboxFolderManager, account.getUuid())) {
-                    showSendingNotificationIfNecessary(account);
-                    try {
-                        sendPendingMessagesSynchronous(account);
-                    } finally {
-                        clearSendingNotificationIfNecessary(account);
-                    }
-                }
+        putSend("retryPendingMessages", account, listener, () -> {
+            try {
+                localStoreProvider.getInstance(account).getOutboxStateRepository().resetAll();
+            } catch (Exception e) {
+                Log.e(e, "Could not give the Outbox a fresh start");
             }
+            return sendOutboxWithNotification(account);
         });
         sendMailWorkerManager.scheduleSend(account);
     }
 
-    /** Queues a send like any other command, and keeps track of it for {@link #finishPendingSends}. */
-    private void putSend(String description, LegacyAccountDto account, MessagingListener listener, Runnable send) {
-        String accountUuid = account.getUuid();
-        outboxSendTracker.onQueued(accountUuid);
-        putBackground(description, listener, () -> {
-            try {
-                send.run();
-            } finally {
-                outboxSendTracker.onFinished(accountUuid, isOnline());
-            }
-        });
-    }
+    /** @return see {@link #sendPendingMessagesSynchronous}. */
+    private boolean sendOutboxWithNotification(LegacyAccountDto account) {
+        if (!OutboxFolderManagerKt.hasPendingMessagesSync(outboxFolderManager, account.getUuid())) {
+            return false;
+        }
 
-    private boolean isOnline() {
+        showSendingNotificationIfNecessary(account);
         try {
-            return connectivityManager.isNetworkAvailable();
-        } catch (RuntimeException e) {
-            Log.w(e, "Could not tell whether there is a network");
-            return true;
+            return sendPendingMessagesSynchronous(account);
+        } finally {
+            clearSendingNotificationIfNecessary(account);
         }
     }
 
     /**
+     * Queues a send like any other command, and keeps track of it for {@link #finishPendingSends}.
+     * The send returns whether it left a message behind because the connection failed.
+     */
+    private void putSend(String description, LegacyAccountDto account, MessagingListener listener,
+        Function0<Boolean> send) {
+        String accountUuid = account.getUuid();
+        outboxSendTracker.onQueued(accountUuid);
+        putBackground(description, listener, () -> {
+            boolean connectionFailed = false;
+            try {
+                connectionFailed = send.invoke();
+            } finally {
+                outboxSendTracker.onFinished(accountUuid, connectionFailed);
+            }
+        });
+    }
+
+    /**
      * Blocks until every send queued for the account is over. Starts one only if none is queued and the
-     * last try had no network or was lost with the app; it runs on the controller's thread like the
-     * others, so two never overlap.
+     * last try lost its connection or was lost with the app; it runs on the controller's thread like
+     * the others, so two never overlap.
      *
-     * @return whether the job is done; false when the last try ended without a network.
+     * @return whether the job is done; false when the last try left a message because its connection failed.
      */
     public boolean finishPendingSends(LegacyAccountDto account, Function0<Boolean> isStopped) {
         String accountUuid = account.getUuid();
@@ -1645,15 +1628,19 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
 
     /**
      * Attempt to send any messages that are sitting in the Outbox.
+     *
+     * @return whether a message is still ready to be sent because the connection failed before the
+     * server can have had all of it, so another try is safe and worth making.
      */
     @VisibleForTesting
-    protected void sendPendingMessagesSynchronous(final LegacyAccountDto account) {
+    protected boolean sendPendingMessagesSynchronous(final LegacyAccountDto account) {
         Exception lastFailure = null;
+        boolean connectionFailed = false;
         try {
             if (isAuthenticationProblem(account, false)) {
                 Log.d("Authentication will fail. Skip sending messages.");
                 handleAuthenticationFailure(account, false);
-                return;
+                return false;
             }
 
             final LocalStore localStore = localStoreProvider.getInstance(account);
@@ -1666,7 +1653,7 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
             final LocalFolder localFolder = localStore.getFolder(outboxFolderId);
             if (!localFolder.exists()) {
                 Log.w("Outbox does not exist");
-                return;
+                return false;
             }
 
             localFolder.open();
@@ -1726,6 +1713,9 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
                     Log.i("Send count for message %s is %d", message.getUid(),
                         outboxState.getNumberOfSendAttempts());
 
+                    boolean isLastAttempt = outboxState.getNumberOfSendAttempts() + 1 >= MAX_SEND_ATTEMPTS;
+                    boolean isAccepted = false;
+
                     localFolder.fetch(Collections.singletonList(message), fp, null);
                     try {
                         if (message.getHeader(K9.IDENTITY_HEADER).length > 0 || message.isSet(Flag.DRAFT)) {
@@ -1741,6 +1731,7 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
 
                         Log.i("Sending message with UID %s", message.getUid());
                         backend.sendMessage(message);
+                        isAccepted = true;
 
                         // The server has accepted the message: it counts as sent from here on. Kept before
                         // anything else is done with it, so that nothing failing afterwards (filing it in the
@@ -1776,14 +1767,21 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
                         if (e.isPermanentFailure()) {
                             String errorMessage = e.getMessage();
                             outboxStateRepository.setSendAttemptError(messageId, errorMessage);
-                        } else if (outboxState.getNumberOfSendAttempts() + 1 >= MAX_SEND_ATTEMPTS) {
+                        } else if (isLastAttempt) {
                             outboxStateRepository.setSendAttemptsExceeded(messageId);
+                        } else if (!isAccepted && isConnectionFailure(e)) {
+                            connectionFailed = true;
                         }
 
                         handleSendFailure(account, localFolder, message, e);
                     } catch (Exception e) {
                         lastFailure = e;
                         outboxStateRepository.setLastError(messageId, ThrowableExtensions.getRootCauseMessage(e));
+
+                        // A connection cut during the TLS handshake arrives here as it is, before any mail was sent.
+                        if (!isAccepted && !isLastAttempt && e instanceof IOException) {
+                            connectionFailed = true;
+                        }
 
                         handleSendFailure(account, localFolder, message, e);
                     } catch (Error e) {
@@ -1821,6 +1819,17 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
                 notificationController.clearSendFailedNotification(account);
             }
         }
+
+        return connectionFailed;
+    }
+
+    private static boolean isConnectionFailure(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof IOException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

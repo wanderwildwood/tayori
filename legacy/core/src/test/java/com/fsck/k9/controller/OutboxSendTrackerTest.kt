@@ -24,19 +24,29 @@ class OutboxSendTrackerTest {
     }
 
     @Test
-    fun aSendTriedOnlineIsNotRepeated() {
+    fun aSendThatReachedTheServerIsNotRepeated() {
         tracker.onQueued(ACCOUNT)
-        tracker.onFinished(ACCOUNT, isOnline = true)
+        tracker.onFinished(ACCOUNT, connectionFailed = false)
 
         assertThat(tracker.needsSend(ACCOUNT)).isFalse()
     }
 
     @Test
-    fun aSendTriedWithoutNetworkIsNeededAgain() {
+    fun aSendThatLostItsConnectionIsNeededAgain() {
         tracker.onQueued(ACCOUNT)
-        tracker.onFinished(ACCOUNT, isOnline = false)
+        tracker.onFinished(ACCOUNT, connectionFailed = true)
 
         assertThat(tracker.needsSend(ACCOUNT)).isTrue()
+    }
+
+    @Test
+    fun aLaterSendThatReachedTheServerSettlesIt() {
+        tracker.onQueued(ACCOUNT)
+        tracker.onFinished(ACCOUNT, connectionFailed = true)
+        tracker.onQueued(ACCOUNT)
+        tracker.onFinished(ACCOUNT, connectionFailed = false)
+
+        assertThat(tracker.needsSend(ACCOUNT)).isFalse()
     }
 
     @Test
@@ -45,11 +55,11 @@ class OutboxSendTrackerTest {
         tracker.onQueued(ACCOUNT)
         val waiter = thread(isDaemon = true) { tracker.awaitFinished(ACCOUNT) { false } }
 
-        tracker.onFinished(ACCOUNT, isOnline = true)
+        tracker.onFinished(ACCOUNT, connectionFailed = false)
         waiter.join(SHORT_WAIT_MS)
         assertThat(waiter.isAlive).isTrue()
 
-        tracker.onFinished(ACCOUNT, isOnline = true)
+        tracker.onFinished(ACCOUNT, connectionFailed = false)
         waiter.join(TimeUnit.SECONDS.toMillis(5))
         assertThat(waiter.isAlive).isFalse()
     }

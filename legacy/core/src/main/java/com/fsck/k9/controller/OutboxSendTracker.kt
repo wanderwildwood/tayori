@@ -7,7 +7,7 @@ package com.fsck.k9.controller
 internal class OutboxSendTracker {
     private val lock = Object()
     private val unfinishedSends = mutableMapOf<String, Int>()
-    private val endedOnline = mutableMapOf<String, Boolean>()
+    private val connectionFailed = mutableMapOf<String, Boolean>()
 
     fun onQueued(accountUuid: String) {
         synchronized(lock) {
@@ -15,22 +15,26 @@ internal class OutboxSendTracker {
         }
     }
 
-    fun onFinished(accountUuid: String, isOnline: Boolean) {
+    /**
+     * [connectionFailed]: the send left a message ready because its connection failed. That comes from
+     * the send itself, not from the network at its end: the phone may be on another network by then.
+     */
+    fun onFinished(accountUuid: String, connectionFailed: Boolean) {
         synchronized(lock) {
             val left = (unfinishedSends[accountUuid] ?: 0) - 1
             if (left > 0) unfinishedSends[accountUuid] = left else unfinishedSends.remove(accountUuid)
-            endedOnline[accountUuid] = isOnline
+            this.connectionFailed[accountUuid] = connectionFailed
             lock.notifyAll()
         }
     }
 
     /**
-     * True when nothing is queued and the last try cannot have reached the server: the app was
-     * restarted since, or the phone had no network. A try that failed online is left alone, its
-     * reason is in the Outbox and it has its own limit of tries.
+     * True when nothing is queued and there may be something left to send: the app was restarted
+     * since the last try, or that try lost its connection before the server can have had a whole
+     * message. A try that failed for any other reason is left alone, its reason is in the Outbox.
      */
     fun needsSend(accountUuid: String): Boolean = synchronized(lock) {
-        accountUuid !in unfinishedSends && endedOnline[accountUuid] != true
+        accountUuid !in unfinishedSends && connectionFailed[accountUuid] != false
     }
 
     /** Blocks until the account has no send waiting or running, or until [isStopped]. */

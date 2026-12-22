@@ -5,6 +5,7 @@ import assertk.all
 import assertk.assertFailure
 import assertk.assertions.hasMessage
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isTrue
 import assertk.assertions.prop
@@ -789,6 +790,47 @@ class SmtpTransportTest {
 
         server.verifyConnectionClosed()
         server.verifyInteractionCompleted()
+    }
+
+    @Test
+    fun `sendMessage() with connection lost before the message data should be a failure to try again`() {
+        val message = createDefaultMessage()
+        val server = createServerAndSetupForPlainAuthentication().apply {
+            expect("MAIL FROM:<user@localhost>")
+            output("250 OK")
+            expect("RCPT TO:<user2@localhost>")
+            output("250 OK")
+            expect("DATA")
+            closeConnection()
+        }
+        val transport = startServerAndCreateSmtpTransport(server)
+
+        assertFailure {
+            transport.sendMessage(message)
+        }.isInstanceOf<MessagingException>()
+            .transform { it.isPermanentFailure }.isFalse()
+    }
+
+    @Test
+    fun `sendMessage() with connection lost after the whole message should be a permanent failure`() {
+        val message = createDefaultMessage()
+        val server = createServerAndSetupForPlainAuthentication().apply {
+            expect("MAIL FROM:<user@localhost>")
+            output("250 OK")
+            expect("RCPT TO:<user2@localhost>")
+            output("250 OK")
+            expect("DATA")
+            output("354 End data with <CR><LF>.<CR><LF>")
+            expect("[message data]")
+            expect(".")
+            closeConnection()
+        }
+        val transport = startServerAndCreateSmtpTransport(server)
+
+        assertFailure {
+            transport.sendMessage(message)
+        }.isInstanceOf<MessagingException>()
+            .transform { it.isPermanentFailure }.isTrue()
     }
 
     @Test
