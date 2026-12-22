@@ -1,18 +1,26 @@
 package com.fsck.k9.ui.managefolders
 
+import android.app.AlarmManager
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.app.AlarmManagerCompat
+import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
 import androidx.preference.PreferenceScreen
+import androidx.preference.TwoStatePreference
 import androidx.recyclerview.widget.RecyclerView
 import app.k9mail.legacy.ui.folder.FolderNameFormatter
 import com.fsck.k9.ui.settings.ArmedPreference
@@ -20,6 +28,7 @@ import com.fsck.k9.fragment.ConfirmationDialogFragment.ConfirmationDialogFragmen
 import com.fsck.k9.controller.push.PushNotSupportedNotes
 import com.fsck.k9.ui.R
 import com.fsck.k9.ui.base.livedata.observeNotNull
+import com.fsck.k9.ui.settings.onClick
 import com.fsck.k9.ui.settings.withoutIconSpace
 import com.fsck.k9.view.turnsAPageOnSwipe
 import com.takisoft.preferencex.PreferenceFragmentCompat
@@ -70,6 +79,12 @@ class FolderSettingsFragment : PreferenceFragmentCompat(), ConfirmationDialogFra
             }
 
         viewModel.getActionEvents().observeNotNull(this) { handleActionEvents(it) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from the system's page, where alarms may have been allowed.
+        updatePushAlarmLine()
     }
 
     private fun navigateBack() {
@@ -127,8 +142,37 @@ class FolderSettingsFragment : PreferenceFragmentCompat(), ConfirmationDialogFra
                 pushNotSupportedNotes.clear(accountUuid)
                 preference.summary = null
             }
+            updatePushAlarmLine(isWanted = newValue == true)
             true
         }
+        requirePreference<Preference>(PREFERENCE_PUSH_ALARM).onClick { openAlarmPermissionPage() }
+        updatePushAlarmLine()
+    }
+
+    private fun isPushOn(): Boolean {
+        val push = findPreference<TwoStatePreference>(PREFERENCE_PUSH) ?: return false
+        return push.isVisible && push.isChecked
+    }
+
+    /**
+     * Push stops for every account while the app may not set exact alarms, which newer Android
+     * versions refuse until asked. Android 12 allows them from the start, so the line stays away there.
+     */
+    private fun updatePushAlarmLine(isWanted: Boolean = isPushOn()) {
+        findPreference<Preference>(PREFERENCE_PUSH_ALARM)?.isVisible = isWanted && !canScheduleExactAlarms()
+    }
+
+    private fun canScheduleExactAlarms(): Boolean {
+        val alarmManager = requireContext().getSystemService<AlarmManager>() ?: return true
+        return AlarmManagerCompat.canScheduleExactAlarms(alarmManager)
+    }
+
+    private fun openAlarmPermissionPage() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+
+        startActivity(
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${requireContext().packageName}".toUri()),
+        )
     }
 
     override fun doPositiveClick(dialogId: Int) {
@@ -158,6 +202,7 @@ class FolderSettingsFragment : PreferenceFragmentCompat(), ConfirmationDialogFra
         private const val PREFERENCE_TOP_CATEGORY = "folder_settings"
         private const val PREFERENCE_SYNC = "folder_settings_sync"
         private const val PREFERENCE_PUSH = "folder_settings_push"
+        private const val PREFERENCE_PUSH_ALARM = "folder_settings_push_alarm"
         private const val PREFERENCE_NOTIFICATIONS = "folder_settings_notifications"
     }
 }
