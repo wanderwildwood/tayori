@@ -11,20 +11,13 @@ internal class DefaultGlobalCssStyleProvider private constructor(
     cssClassNameProvider: CssClassNameProvider,
     cssVariableNameProvider: CssVariableNameProvider,
 ) : GlobalCssStyleProvider {
-    // E Ink: Lato, the app's own face, served from its resources by K9WebViewClient; black text, black quote rules (upstream colours each quote depth, which sixteen greys
-    // cannot tell apart), links black and underlined, and a size nearer MMD's body text.
+    // E Ink: the phone's own font, as on every other screen; black text, black quote rules (upstream colours
+    // each quote depth, which sixteen greys cannot tell apart), links black and underlined, and a size nearer
+    // MMD's body text.
     @Language("HTML")
     override val style: String = """
         |<style>
-        |  @font-face { font-family: 'Lato'; font-weight: 400; font-style: normal;
-        |    src: url('cid:tayori-font/lato_regular'); }
-        |  @font-face { font-family: 'Lato'; font-weight: 700; font-style: normal;
-        |    src: url('cid:tayori-font/lato_bold'); }
-        |  @font-face { font-family: 'Lato'; font-weight: 400; font-style: italic;
-        |    src: url('cid:tayori-font/lato_italic'); }
-        |  @font-face { font-family: 'Lato'; font-weight: 700; font-style: italic;
-        |    src: url('cid:tayori-font/lato_bold_italic'); }
-        |  body { font-family: 'Lato', sans-serif; font-size: 1.05rem; color: #000; }
+        |  body { font-family: sans-serif; font-size: 1.05rem; color: #000; }
         |  a, a * { color: #000 !important; text-decoration: underline; }
         |  .clear:after {
         |    content: "";

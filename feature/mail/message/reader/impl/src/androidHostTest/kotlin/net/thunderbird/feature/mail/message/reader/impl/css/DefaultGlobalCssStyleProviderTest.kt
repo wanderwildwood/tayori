@@ -2,6 +2,7 @@ package net.thunderbird.feature.mail.message.reader.impl.css
 
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.doesNotContain
 import kotlin.test.Test
 import net.thunderbird.core.common.mail.html.HtmlSettings
 import net.thunderbird.feature.mail.message.reader.api.css.CssClassNameProvider
@@ -45,6 +46,19 @@ class DefaultGlobalCssStyleProviderTest {
 
         // Assert
         assertThat(style).contains("white-space: pre-wrap")
+    }
+
+    @Test
+    fun `style should set the body in the phone's own font`() {
+        // Arrange
+        val testSubject = createTestSubject()
+
+        // Act
+        val style = testSubject.create(createHtmlSettings()).style
+
+        // Assert
+        assertThat(style).contains("body { font-family: sans-serif;")
+        assertThat(style).doesNotContain("@font-face")
     }
 
     private fun createTestSubject(): DefaultGlobalCssStyleProvider.Factory {
