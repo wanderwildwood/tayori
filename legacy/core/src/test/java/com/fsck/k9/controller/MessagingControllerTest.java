@@ -595,7 +595,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     }
 
     @Test
-    public void sendPendingMessagesSynchronous_whenConnectionFailsBeforeMessageIsOut_shouldReportIt()
+    public void pendingSend_failsBeforeOut_isReported()
         throws MessagingException {
         setupAccountWithMessageToSend();
         doThrow(new MessagingException("Unable to send message", false, new SocketException("Connection reset")))
@@ -608,7 +608,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     }
 
     @Test
-    public void sendPendingMessagesSynchronous_whenTlsHandshakeIsCutOff_shouldReportIt() throws MessagingException {
+    public void pendingSend_tlsCutOff_isReported() throws MessagingException {
         setupAccountWithMessageToSend();
         doAnswer(invocation -> {
             throw new SSLException("Connection closed by peer");
@@ -618,7 +618,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     }
 
     @Test
-    public void sendPendingMessagesSynchronous_whenConnectionFailsAfterWholeMessage_shouldNotAskForAnotherTry()
+    public void pendingSend_failsAfterWhole_noRetry()
         throws MessagingException {
         setupAccountWithMessageToSend();
         doThrow(new MessagingException("Unable to send message", true, new SocketException("Connection reset")))
@@ -630,7 +630,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     }
 
     @Test
-    public void sendPendingMessagesSynchronous_whenConnectionFailsOnLastAttempt_shouldNotAskForAnotherTry()
+    public void pendingSend_failsOnLastTry_noRetry()
         throws MessagingException {
         setupAccountWithMessageToSend();
         when(outboxStateRepository.getOrCreateOutboxState(42L))
@@ -644,7 +644,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     }
 
     @Test
-    public void sendPendingMessagesSynchronous_whenFailureIsNotTheConnection_shouldNotAskForAnotherTry()
+    public void pendingSend_otherFailure_noRetry()
         throws MessagingException {
         setupAccountWithMessageToSend();
         doThrow(new MessagingException("451 Try again later"))
@@ -660,7 +660,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     }
 
     @Test
-    public void finishPendingSends_afterMessageWasSent_shouldNotSendAgain() throws MessagingException {
+    public void finishSends_afterSent_doesNotResend() throws MessagingException {
         setupAccountWithMessageToSend();
         OutboxFolderManagerKt.getOutboxFolderIdSync(fakeOutboxFolderManager, accountUuid, true);
 
@@ -674,7 +674,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     }
 
     @Test
-    public void finishPendingSends_afterConnectionFailed_shouldSendOnceMore() throws MessagingException {
+    public void finishSends_afterFailure_sendsOnce() throws MessagingException {
         setupAccountWithMessageToSend();
         OutboxFolderManagerKt.getOutboxFolderIdSync(fakeOutboxFolderManager, accountUuid, true);
         doThrow(new MessagingException("Unable to send message", false, new SocketException("Connection reset")))
@@ -690,7 +690,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     }
 
     @Test
-    public void finishPendingSends_afterConnectionFailedWithWholeMessageOut_shouldNotSendAgain()
+    public void finishSends_failedAfterWhole_noResend()
         throws MessagingException {
         setupAccountWithMessageToSend();
         OutboxFolderManagerKt.getOutboxFolderIdSync(fakeOutboxFolderManager, accountUuid, true);
