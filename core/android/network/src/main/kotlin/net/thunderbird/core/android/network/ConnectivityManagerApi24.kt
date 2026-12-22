@@ -20,6 +20,8 @@ internal class ConnectivityManagerApi24(
         override fun onAvailable(network: Network) {
             logger.verbose { "Network available: $network" }
             synchronized(this@ConnectivityManagerApi24) {
+                if (!isRunning) return
+
                 isNetworkAvailable = true
                 notifyOnConnectivityChanged()
             }
@@ -28,6 +30,8 @@ internal class ConnectivityManagerApi24(
         override fun onLost(network: Network) {
             logger.verbose { "Network lost: $network" }
             synchronized(this@ConnectivityManagerApi24) {
+                if (!isRunning) return
+
                 isNetworkAvailable = false
                 notifyOnConnectivityLost()
             }
@@ -49,6 +53,9 @@ internal class ConnectivityManagerApi24(
             isRunning = false
 
             systemConnectivityManager.unregisterNetworkCallback(networkCallback)
+
+            // No callback keeps this up to date from here on, so isNetworkAvailable() asks the system again.
+            isNetworkAvailable = null
         }
     }
 

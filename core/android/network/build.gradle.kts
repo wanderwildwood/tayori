@@ -11,6 +11,7 @@ dependencies {
 
     implementation(projects.core.logging.api)
 
+    testImplementation(projects.core.logging.testing)
     testImplementation(projects.core.testing)
     testImplementation(libs.robolectric)
 }
