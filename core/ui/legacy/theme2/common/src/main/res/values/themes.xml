@@ -16,9 +16,9 @@
         <!-- Draw action mode above content -->
         <item name="windowActionModeOverlay">true</item>
 
-        <!-- Mudita Mindful Design: Lato everywhere, and no animated press ripple. -->
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <!-- The phone's own font everywhere, and no animated press ripple. -->
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
         <item name="android:colorControlHighlight">@android:color/transparent</item>
         <item name="colorControlHighlight">@android:color/transparent</item>
         <!-- Secondary and tertiary text in black too: Material's are grey, and a grey line on a
@@ -183,95 +183,95 @@
     -->
     <style name="Theme2.Main.Startup" parent="Theme2.Main.Dark" />
 
-    <!-- Material 3's text appearances name their font outright, so a theme-wide font never
-         reaches them. Each gets a Lato twin, at the same size down to 16sp: nothing is smaller
+    <!-- Material 3's text appearances name their font outright, some of them in its Medium
+         weight, so a theme-wide font never reaches them. Each gets a twin in the phone's own font, at the same size down to 16sp: nothing is smaller
          than 16sp (Mudita's review, 4 Nov 2026), so Material's 14, 12 and 11sp styles are raised
          to it, the same floor as the Compose screens' houseTypography. -->
     <style name="TextAppearance.Mmd.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
         <item name="android:textSize">16sp</item>
         <item name="android:lineHeight">22sp</item>
         <item name="lineHeight">22sp</item>
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textSize">16sp</item>
         <item name="android:lineHeight">22sp</item>
         <item name="lineHeight">22sp</item>
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.BodySmall" parent="TextAppearance.Material3.BodySmall">
         <item name="android:textSize">16sp</item>
         <item name="android:lineHeight">22sp</item>
         <item name="lineHeight">22sp</item>
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
         <item name="android:textSize">16sp</item>
         <item name="android:lineHeight">22sp</item>
         <item name="lineHeight">22sp</item>
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
         <item name="android:textSize">16sp</item>
         <item name="android:lineHeight">22sp</item>
         <item name="lineHeight">22sp</item>
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
     <style name="TextAppearance.Mmd.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
         <item name="android:textSize">16sp</item>
         <item name="android:lineHeight">22sp</item>
         <item name="lineHeight">22sp</item>
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
 
     <style name="TextAppearance.Mmd.Small" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textSize">16sp</item>
         <item name="android:lineHeight">22sp</item>
         <item name="lineHeight">22sp</item>
-        <item name="android:fontFamily">@font/lato</item>
-        <item name="fontFamily">@font/lato</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
     </style>
 
 </resources>

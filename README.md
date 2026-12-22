@@ -19,7 +19,7 @@ redrawn for this one.
 
 ## What changed from Thunderbird
 
-- **Black and white, in Lato**, the face Mudita's own apps use, the message body included.
+- **Black and white, in the phone's own font**, the message body included.
 - **A swipe turns one page and stops**, in the inbox, in a message and in settings. In
   settings a page holds whole rows: one that does not fit at the foot waits for the next page.
   In the inbox the message the foot cuts through shows there, and opens the next page whole.
@@ -118,7 +118,8 @@ Thunderbird for Android by MZLA Technologies and the Thunderbird and K-9 Mail co
 Apache License 2.0 — nearly all of this is theirs, and its history is kept here whole. The
 libraries it bundles are each under their own license.
 
-The face is [Lato](https://www.latofonts.com/) by Łukasz Dziedzic, SIL Open Font License 1.1
+[Lato](https://www.latofonts.com/), which comes inside Mudita's MMD library, is by Łukasz Dziedzic,
+SIL Open Font License 1.1
 ([LICENSE-Lato-OFL.txt](LICENSE-Lato-OFL.txt)).
 
 ## License
