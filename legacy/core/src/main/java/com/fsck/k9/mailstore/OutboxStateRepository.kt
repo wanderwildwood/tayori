@@ -227,6 +227,12 @@ constructor(
          */
         const val DRAFT_NOT_SENT = "Message is marked as a draft"
 
+        /**
+         * What SmtpTransport says when the connection failed. Kept as a message's send error only when all of
+         * the message had been handed over by then, so the server may have it; else the cause is kept instead.
+         */
+        const val MAY_HAVE_BEEN_SENT = "Unable to send message"
+
         private const val TABLE_NAME = "outbox_state"
         private const val COLUMN_MESSAGE_ID = "message_id"
         private const val COLUMN_SEND_STATE = "send_state"

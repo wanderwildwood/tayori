@@ -1,6 +1,7 @@
 package com.fsck.k9.ui.messagelist
 
 import com.fsck.k9.mailstore.OutboxState
+import com.fsck.k9.mailstore.OutboxStateRepository
 import com.fsck.k9.mailstore.SendState
 import com.fsck.k9.ui.R
 import kotlin.test.Test
@@ -41,6 +42,14 @@ class OutboxLineTest {
         assertEquals(
             OutboxLine(R.string.outbox_not_sent_no_reason),
             OutboxLine.of(OutboxState(SendState.RETRIES_EXCEEDED, 5, null, 1000L)),
+        )
+    }
+
+    @Test
+    fun `a message handed over whole before the connection was lost may have arrived`() {
+        assertEquals(
+            OutboxLine(R.string.outbox_may_have_arrived),
+            OutboxLine.of(OutboxState(SendState.ERROR, 1, OutboxStateRepository.MAY_HAVE_BEEN_SENT, 1000L)),
         )
     }
 }

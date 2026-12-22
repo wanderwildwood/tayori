@@ -626,7 +626,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
 
         assertFalse(controller.sendPendingMessagesSynchronous(account));
 
-        verify(outboxStateRepository).setSendAttemptError(42L, "Unable to send message");
+        verify(outboxStateRepository).setSendAttemptError(42L, OutboxStateRepository.MAY_HAVE_BEEN_SENT);
     }
 
     @Test
