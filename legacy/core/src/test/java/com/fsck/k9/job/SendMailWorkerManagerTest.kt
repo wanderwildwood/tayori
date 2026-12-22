@@ -19,18 +19,18 @@ class SendMailWorkerManagerTest : RobolectricTest() {
 
     @Test
     fun `one job per account, only with a network`() {
-        val account = LegacyAccountDto(uuid = "ada-account")
+        val account = LegacyAccountDto(uuid = "00000000-0000-4000-0000-000000000000")
 
         SendMailWorkerManager(workManager).scheduleSend(account)
 
         val request = argumentCaptor<OneTimeWorkRequest>()
         verify(workManager).enqueueUniqueWork(
-            eq("SendMail:ada-account"),
+            eq("SendMail:00000000-0000-4000-0000-000000000000"),
             eq(ExistingWorkPolicy.REPLACE),
             request.capture(),
         )
         val workSpec = request.firstValue.workSpec
         assertThat(workSpec.constraints.requiredNetworkType).isEqualTo(NetworkType.CONNECTED)
-        assertThat(workSpec.input.getString(SendMailWorker.EXTRA_ACCOUNT_UUID)).isEqualTo("ada-account")
+        assertThat(workSpec.input.getString(SendMailWorker.EXTRA_ACCOUNT_UUID)).isEqualTo("00000000-0000-4000-0000-000000000000")
     }
 }
