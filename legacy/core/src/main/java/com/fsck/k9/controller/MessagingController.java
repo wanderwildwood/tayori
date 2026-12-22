@@ -58,6 +58,7 @@ import com.fsck.k9.controller.MessagingControllerCommands.PendingSetFlag;
 import com.fsck.k9.controller.ProgressBodyFactory.ProgressListener;
 import com.fsck.k9.core.BuildConfig;
 import com.fsck.k9.helper.MutableBoolean;
+import com.fsck.k9.job.SendMailWorkerManager;
 import com.fsck.k9.mail.AuthType;
 import com.fsck.k9.mail.AuthenticationFailedException;
 import com.fsck.k9.mail.CertificateValidationException;
@@ -80,9 +81,11 @@ import com.fsck.k9.mailstore.SendState;
 import com.fsck.k9.mailstore.SpecialLocalFoldersCreator;
 import com.fsck.k9.notification.NotificationController;
 import com.fsck.k9.notification.NotificationStrategy;
+import kotlin.jvm.functions.Function0;
 import kotlinx.coroutines.Dispatchers;
 import net.thunderbird.core.android.account.DeletePolicy;
 import net.thunderbird.core.android.account.LegacyAccountDto;
+import net.thunderbird.core.android.network.ConnectivityManager;
 import net.thunderbird.core.common.exception.MessagingException;
 import net.thunderbird.core.common.exception.ThrowableExtensions;
 import net.thunderbird.core.common.mail.Flag;
@@ -152,6 +155,9 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
     private final OutboxFolderManager outboxFolderManager;
     private final NotificationSenderCompat notificationSender;
     private final NotificationDismisserCompat notificationDismisser;
+    private final SendMailWorkerManager sendMailWorkerManager;
+    private final ConnectivityManager connectivityManager;
+    private final OutboxSendTracker outboxSendTracker = new OutboxSendTracker();
 
     private volatile boolean stopped = false;
 
@@ -177,7 +183,9 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
         FeatureFlagProvider featureFlagProvider,
         Logger syncDebugLogger,
         NotificationManager notificationManager,
-        OutboxFolderManager outboxFolderManager
+        OutboxFolderManager outboxFolderManager,
+        SendMailWorkerManager sendMailWorkerManager,
+        ConnectivityManager connectivityManager
     ) {
         this.context = context;
         this.notificationController = notificationController;
@@ -195,6 +203,8 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
         this.notificationSender = new NotificationSenderCompat(notificationManager);
         this.notificationDismisser = new NotificationDismisserCompat(notificationManager);
         this.outboxFolderManager = outboxFolderManager;
+        this.sendMailWorkerManager = sendMailWorkerManager;
+        this.connectivityManager = connectivityManager;
 
         controllerThread = new Thread(new Runnable() {
             @Override
@@ -1495,6 +1505,7 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
             outboxStateRepository.initializeOutboxState(messageId);
 
             sendPendingMessages(account, listener);
+            sendMailWorkerManager.scheduleSend(account);
         } catch (Exception e) {
             Log.e(e, "Error sending message");
         }
@@ -1511,7 +1522,7 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
     public void sendPendingMessages(final LegacyAccountDto account,
         MessagingListener listener) {
         logIfHeldUp("sendPendingMessages");
-        putBackground("sendPendingMessages", listener, new Runnable() {
+        putSend("sendPendingMessages", account, listener, new Runnable() {
             @Override
             public void run() {
                 if (OutboxFolderManagerKt.hasPendingMessagesSync(outboxFolderManager, account.getUuid())) {
@@ -1534,7 +1545,7 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
      */
     public void retryPendingMessages(final LegacyAccountDto account, MessagingListener listener) {
         logIfHeldUp("retryPendingMessages");
-        putBackground("retryPendingMessages", listener, new Runnable() {
+        putSend("retryPendingMessages", account, listener, new Runnable() {
             @Override
             public void run() {
                 try {
@@ -1552,6 +1563,45 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
                 }
             }
         });
+        sendMailWorkerManager.scheduleSend(account);
+    }
+
+    /** Queues a send like any other command, and keeps track of it for {@link #finishPendingSends}. */
+    private void putSend(String description, LegacyAccountDto account, MessagingListener listener, Runnable send) {
+        String accountUuid = account.getUuid();
+        outboxSendTracker.onQueued(accountUuid);
+        putBackground(description, listener, () -> {
+            try {
+                send.run();
+            } finally {
+                outboxSendTracker.onFinished(accountUuid, isOnline());
+            }
+        });
+    }
+
+    private boolean isOnline() {
+        try {
+            return connectivityManager.isNetworkAvailable();
+        } catch (RuntimeException e) {
+            Log.w(e, "Could not tell whether there is a network");
+            return true;
+        }
+    }
+
+    /**
+     * Blocks until every send queued for the account is over. Starts one only if none is queued and the
+     * last try had no network or was lost with the app; it runs on the controller's thread like the
+     * others, so two never overlap.
+     *
+     * @return whether the job is done; false when the last try ended without a network.
+     */
+    public boolean finishPendingSends(LegacyAccountDto account, Function0<Boolean> isStopped) {
+        String accountUuid = account.getUuid();
+        if (outboxSendTracker.needsSend(accountUuid)) {
+            sendPendingMessages(account, null);
+        }
+        outboxSendTracker.awaitFinished(accountUuid, isStopped);
+        return !outboxSendTracker.needsSend(accountUuid);
     }
 
     /** Notes in the log when a send has to wait behind a job that has been running a long time. */

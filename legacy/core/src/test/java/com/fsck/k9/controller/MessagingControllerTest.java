@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import android.content.Context;
 import net.thunderbird.core.android.account.LegacyAccountDto;
+import net.thunderbird.core.android.network.ConnectivityManager;
 import net.thunderbird.core.featureflag.FeatureFlagProvider;
 import net.thunderbird.core.featureflag.FeatureFlagResult.Disabled;
 import app.k9mail.legacy.message.controller.SimpleMessagingListener;
@@ -18,6 +19,7 @@ import com.fsck.k9.K9RobolectricTest;
 import com.fsck.k9.Preferences;
 import com.fsck.k9.backend.BackendManager;
 import com.fsck.k9.backend.api.Backend;
+import com.fsck.k9.job.SendMailWorkerManager;
 import com.fsck.k9.mail.AuthType;
 import com.fsck.k9.mail.AuthenticationFailedException;
 import com.fsck.k9.mail.CertificateChainException;
@@ -46,6 +48,7 @@ import net.thunderbird.core.logging.Logger;
 import net.thunderbird.components.core.outcome.Outcome;
 import net.thunderbird.feature.mail.message.list.LocalDeleteOperationDecider;
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager;
+import net.thunderbird.feature.mail.folder.api.OutboxFolderManagerKt;
 import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider;
 import net.thunderbird.feature.notification.api.NotificationManager;
 import net.thunderbird.feature.notification.testing.fake.FakeInAppOnlyNotification;
@@ -66,6 +69,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.shadows.ShadowLog;
 
 import static java.util.Collections.emptyList;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.ArgumentMatchers.eq;
@@ -74,6 +78,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -113,6 +118,11 @@ public class MessagingControllerTest extends K9RobolectricTest {
     private NotificationController notificationController;
     @Mock
     private NotificationStrategy notificationStrategy;
+    @Mock
+    private SendMailWorkerManager sendMailWorkerManager;
+    @Mock
+    private ConnectivityManager connectivityManager;
+    private OutboxFolderManager fakeOutboxFolderManager;
 
     private Context appContext;
     private Set<Flag> reqFlags;
@@ -152,7 +162,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
             id -> Outcome.Companion.success(new FakeInAppOnlyNotification())
         );
 
-        final OutboxFolderManager fakeOutboxFolderManager = new FakeOutboxFolderManager(FOLDER_ID);
+        fakeOutboxFolderManager = new FakeOutboxFolderManager(FOLDER_ID);
 
         controller = new MessagingController(
             appContext,
@@ -170,7 +180,9 @@ public class MessagingControllerTest extends K9RobolectricTest {
             featureFlagProvider,
             syncLogger,
             notificationManager,
-            fakeOutboxFolderManager
+            fakeOutboxFolderManager,
+            sendMailWorkerManager,
+            connectivityManager
         );
 
         configureAccount();
@@ -581,6 +593,39 @@ public class MessagingControllerTest extends K9RobolectricTest {
         ListenableMessageStore messageStore = mock(ListenableMessageStore.class);
         when(messageStoreManager.getMessageStore(account)).thenReturn(messageStore);
         return messageStore;
+    }
+
+    @Test
+    public void finishPendingSends_afterSendTriedOnline_shouldNotSendAgain() throws MessagingException {
+        setupAccountWithMessageToSend();
+        OutboxFolderManagerKt.getOutboxFolderIdSync(fakeOutboxFolderManager, accountUuid, true);
+        when(connectivityManager.isNetworkAvailable()).thenReturn(true);
+
+        controller.sendPendingMessages(account, null);
+        boolean first = controller.finishPendingSends(account, () -> false);
+        boolean second = controller.finishPendingSends(account, () -> false);
+
+        assertTrue(first);
+        assertTrue(second);
+        verify(backend, times(1)).sendMessage(localMessageToSend1);
+    }
+
+    @Test
+    public void finishPendingSends_afterSendFailedOffline_shouldSendOnceMore() throws MessagingException {
+        setupAccountWithMessageToSend();
+        OutboxFolderManagerKt.getOutboxFolderIdSync(fakeOutboxFolderManager, accountUuid, true);
+        when(connectivityManager.isNetworkAvailable()).thenReturn(false, true);
+        doThrow(new MessagingException("No network")).doNothing().when(backend).sendMessage(localMessageToSend1);
+
+        controller.sendPendingMessages(account, null);
+        // The job waits for a network, so the first try is over by the time it runs.
+        verify(connectivityManager, timeout(5000)).isNetworkAvailable();
+        // True whether or not the first try had been marked over yet: a wait that ends offline asks for another.
+        boolean done = controller.finishPendingSends(account, () -> false)
+            || controller.finishPendingSends(account, () -> false);
+
+        assertTrue(done);
+        verify(backend, times(2)).sendMessage(localMessageToSend1);
     }
 
     private void setupAccountWithMessageToSend() throws MessagingException {

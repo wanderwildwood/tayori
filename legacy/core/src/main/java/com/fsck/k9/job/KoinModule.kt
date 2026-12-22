@@ -41,6 +41,15 @@ val jobModule = module {
             parameters = parameters,
         )
     }
+    single { SendMailWorkerManager(workManager = get()) }
+    factory { (parameters: WorkerParameters) ->
+        SendMailWorker(
+            messagingController = get(),
+            preferences = get(),
+            context = get(),
+            parameters = parameters,
+        )
+    }
     factory {
         FileLogLimitWorkManager(workManager = get())
     }
