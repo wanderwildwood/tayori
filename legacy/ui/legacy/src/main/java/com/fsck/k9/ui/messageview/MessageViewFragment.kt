@@ -41,6 +41,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import app.k9mail.core.android.common.activity.CreateDocumentResultContract
 import app.k9mail.core.ui.legacy.designsystem.atom.icon.Icons
+import app.k9mail.feature.account.common.ui.house.DarkMode
 import app.k9mail.legacy.message.controller.MessageReference
 import com.eygraber.uri.toKmpUri
 import com.fsck.k9.K9
@@ -400,6 +401,7 @@ class MessageViewFragment :
 
     @Suppress("LongMethod")
     private fun prepareMenu(menu: Menu) {
+        menu.findItem(R.id.text_size).isVisible = !DarkMode.phoneDecides(requireContext())
         menu.findItem(R.id.delete).apply {
             isVisible = generalSettingsManager.getConfig()
                 .display.visualSettings.isMessageViewDeleteActionVisible

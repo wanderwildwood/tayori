@@ -51,7 +51,7 @@ abstract class BaseActivity(
 
     override fun attachBaseContext(baseContext: Context) {
         overrideLocaleOnLaunch = appLanguageManager.getOverrideLocale()
-        textScalePercentOnLaunch = K9.textScalePercent
+        textScalePercentOnLaunch = shownTextScale(baseContext)
 
         val scaledContext = if (textScalePercentOnLaunch != K9.DEFAULT_TEXT_SCALE_PERCENT) {
             TextScaleContextWrapper(baseContext, textScalePercentOnLaunch / 100f)
@@ -66,10 +66,18 @@ abstract class BaseActivity(
         super.attachBaseContext(newBaseContext)
     }
 
+    // KompaktOS (LineageOS) sets the text size for the whole phone; the size chosen here is kept, and not counted.
+    private fun shownTextScale(context: Context): Int =
+        if (context.packageManager.hasSystemFeature("org.lineageos.android")) {
+            K9.DEFAULT_TEXT_SCALE_PERCENT
+        } else {
+            K9.textScalePercent
+        }
+
     // A screen left open behind the one where the text size was changed picks up the new size on its way back.
     override fun onResume() {
         super.onResume()
-        if (K9.textScalePercent != textScalePercentOnLaunch) {
+        if (shownTextScale(this) != textScalePercentOnLaunch) {
             recreateCompat()
         }
         if (turnsWithPhone) {

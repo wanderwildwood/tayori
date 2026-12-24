@@ -29,7 +29,8 @@ redrawn for this one.
 - **Dialogs and menus are white inside a black rim**, and never gray out the screen behind
   them.
 - **It opens on your address.** No welcome page and no Thundermail.
-- **Dark mode**, from its own switch in Settings, or following the phone's dark setting.
+- **Dark mode**, from its own switch in Settings, or following the phone's dark setting. On KompaktOS the
+  phone's own dark mode and text size are used, and Mailbox shows no setting for either.
   Pictures in a message keep their colors.
 
 ## On the lock screen

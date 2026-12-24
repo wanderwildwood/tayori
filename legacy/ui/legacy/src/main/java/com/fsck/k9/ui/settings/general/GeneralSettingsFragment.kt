@@ -15,6 +15,7 @@ import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceScreen
 import androidx.recyclerview.widget.RecyclerView
 import androidx.work.WorkInfo
+import app.k9mail.feature.account.common.ui.house.DarkMode
 import app.k9mail.feature.telemetry.api.TelemetryManager
 import com.fsck.k9.job.K9JobManager
 import com.fsck.k9.ui.BuildConfig
@@ -111,6 +112,10 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
             it.isVisible = glanceHere ||
                 com.wanderwildwood.tayori.glance.LockScreen.chosenOn(requireContext().applicationContext)
         }
+
+        // On KompaktOS the phone sets both for every app.
+        findPreference<Preference>("text_size")?.isVisible = !DarkMode.phoneDecides(requireContext())
+        findPreference<Preference>("dark_mode")?.isVisible = DarkMode.ownSwitch(requireContext())
 
         findPreference<Preference>("notification_actions_settings")?.onPreferenceClickListener =
             Preference.OnPreferenceClickListener {
