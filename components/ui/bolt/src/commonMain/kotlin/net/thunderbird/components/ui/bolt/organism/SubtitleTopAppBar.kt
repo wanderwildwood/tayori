@@ -65,7 +65,7 @@ fun SubtitleTopAppBar(
                 containerColor = BoltTheme.colors.surfaceContainer,
             ),
         )
-        HorizontalDivider(thickness = 1.dp, color = BoltTheme.colors.onSurface)
+        HorizontalDivider(thickness = 3.dp, color = BoltTheme.colors.onSurface)
     }
 }
 

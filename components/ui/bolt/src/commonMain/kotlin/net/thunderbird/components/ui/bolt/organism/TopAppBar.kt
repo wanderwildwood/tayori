@@ -33,7 +33,7 @@ fun TopAppBar(
     navigationIcon: @Composable (() -> Unit) = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    // Mudita's TopAppBarMMD, as in every other app here: 64dp, and its own 1dp rule of ink
+    // Mudita's TopAppBarMMD, as in every other app here: 64dp, and a 3dp rule of ink
     // beneath.
     Column {
         Material3TopAppBar(
@@ -46,7 +46,7 @@ fun TopAppBar(
                 containerColor = BoltTheme.colors.surfaceContainer,
             ),
         )
-        HorizontalDivider(thickness = 1.dp, color = BoltTheme.colors.onSurface)
+        HorizontalDivider(thickness = 3.dp, color = BoltTheme.colors.onSurface)
     }
 }
 
