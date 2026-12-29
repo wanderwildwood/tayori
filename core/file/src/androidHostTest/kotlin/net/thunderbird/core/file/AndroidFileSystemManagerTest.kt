@@ -5,8 +5,11 @@ import android.net.Uri
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
+import assertk.assertions.isTrue
 import assertk.fail
 import com.eygraber.uri.toKmpUri
+import java.io.IOException
 import kotlin.test.fail
 import kotlinx.io.Buffer
 import org.junit.Rule
@@ -189,5 +192,18 @@ class AndroidFileSystemManagerTest {
         } catch (e: Exception) {
             fail("Deletion of non-existing file threw an exception: ${e.message}")
         }
+    }
+
+    @Test
+    fun `delete should fail on directories`() {
+        // Arrange
+        val tempFolder = folder.newFolder()
+        val uri = Uri.fromFile(tempFolder)
+
+        // Act
+        assertFailure { testSubject.delete(uri.toKmpUri()) }.isInstanceOf<IOException>()
+
+        // Assert
+        assertThat(tempFolder.exists()).isTrue()
     }
 }
