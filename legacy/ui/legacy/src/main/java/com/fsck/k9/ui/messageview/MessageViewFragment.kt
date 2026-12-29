@@ -1001,6 +1001,7 @@ class MessageViewFragment :
     }
 
     fun onToggleRead() {
+        if (isOutbox) return
         val message = checkNotNull(this.message)
         val isMarkAsUnreadAction = message.isSet(Flag.SEEN)
 
@@ -1012,6 +1013,7 @@ class MessageViewFragment :
     }
 
     fun onToggleFlagged() {
+        if (isOutbox) return
         toggleFlag(Flag.FLAGGED)
     }
 
