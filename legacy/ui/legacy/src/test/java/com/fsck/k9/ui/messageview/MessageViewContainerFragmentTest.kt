@@ -9,7 +9,7 @@ import org.junit.Test
 import org.robolectric.Robolectric
 
 private val MESSAGE_REFERENCE = MessageReference(
-    accountUuid = "6b84207b-25de-4dab-97c3-953bbf03fec6",
+    accountUuid = "account-uuid",
     folderId = 1L,
     uid = "uid-1",
 )
