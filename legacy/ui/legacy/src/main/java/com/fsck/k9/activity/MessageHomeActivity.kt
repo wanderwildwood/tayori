@@ -559,7 +559,7 @@ open class MessageHomeActivity :
         if (messageListActivityConfig == null) {
             messageListActivityConfig = MessageListActivityConfig.create(generalSettingsManager)
         } else if (messageListActivityConfig != MessageListActivityConfig.create(generalSettingsManager)) {
-            recreateMessageList(this)
+            recreateMessageList(this, search, noThreading)
         }
 
         if (displayMode != DisplayMode.MESSAGE_VIEW) {
@@ -1515,6 +1515,7 @@ open class MessageHomeActivity :
             noThreading: Boolean,
             newTask: Boolean,
             clearTop: Boolean,
+            clearTask: Boolean = false,
         ): Intent {
             return Intent(context, MessageHomeActivity::class.java).apply {
                 if (search != null) {
@@ -1526,6 +1527,7 @@ open class MessageHomeActivity :
 
                 if (clearTop) addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 if (newTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (clearTask) addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
             }
         }
 
@@ -1654,13 +1656,10 @@ open class MessageHomeActivity :
         }
 
         @JvmStatic
-        fun recreateMessageList(context: Context) {
-            val intent = Intent(context, MessageHomeActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            }
-
-            context.startActivity(intent)
+        fun recreateMessageList(context: Context, search: LocalMessageSearch?, noThreading: Boolean) {
+            context.startActivity(
+                intentDisplaySearch(context, search, noThreading, newTask = true, clearTop = false, clearTask = true),
+            )
         }
     }
 }
