@@ -8,9 +8,9 @@ package net.thunderbird.feature.account.avatar
  */
 class DefaultAvatarMonogramCreator : AvatarMonogramCreator {
     override fun create(name: String?, email: String?): String {
-        return if (name != null && name.isNotEmpty()) {
+        return if (!name.isNullOrBlank()) {
             composeAvatarMonogram(name)
-        } else if (email != null && email.isNotEmpty()) {
+        } else if (!email.isNullOrBlank()) {
             composeAvatarMonogram(email)
         } else {
             AVATAR_MONOGRAM_DEFAULT
