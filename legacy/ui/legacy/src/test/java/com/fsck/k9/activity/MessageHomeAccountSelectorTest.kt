@@ -2,6 +2,7 @@ package com.fsck.k9.activity
 
 import assertk.assertThat
 import assertk.assertions.isSameInstanceAs
+import assertk.assertions.isTrue
 import kotlinx.coroutines.flow.Flow
 import net.thunderbird.core.android.account.AccountRemovedListener
 import net.thunderbird.core.android.account.AccountsChangeListener
@@ -27,6 +28,19 @@ class MessageHomeAccountSelectorTest {
         )
 
         assertThat(account).isSameInstanceAs(secondAccount)
+    }
+
+    @Test
+    fun `search of all accounts should keep current account`() {
+        val search = LocalMessageSearch()
+
+        val account = search.resolveAccount(
+            currentAccount = firstAccount,
+            accountManager = accountManager,
+        )
+
+        assertThat(search.searchAllAccounts()).isTrue()
+        assertThat(account).isSameInstanceAs(firstAccount)
     }
 
     private class FakeLegacyAccountDtoManager(

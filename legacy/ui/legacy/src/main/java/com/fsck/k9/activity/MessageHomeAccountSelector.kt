@@ -9,7 +9,7 @@ internal fun LocalMessageSearch.resolveAccount(
     accountManager: LegacyAccountDtoManager,
 ): LegacyAccountDto? {
     return if (searchAllAccounts()) {
-        null
+        currentAccount
     } else {
         accountUuids.singleOrNull()
             ?.let { accountManager.getAccount(it) }
