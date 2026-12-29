@@ -20,8 +20,8 @@ import kotlin.math.abs
  *
  * - a turn forward brings the first row that did not fit to the top of the page;
  * - a row that does not fit at the foot is not drawn, and cannot be pressed, until the next page;
- * - a blank tail after the last row lets that row come to the top, so the last page also starts
- *   on a row and is never pulled back to end flush, half a row showing at its top;
+ * - the last page is as full as it can be and still opens on a row (29 Dec 2026): a blank tail
+ *   after the last row leaves room for that, and its top may repeat rows just read;
  * - a turn back goes one page back and lands on a row.
  *
  * [showsCutRow] is the inbox's exception (5 Nov 2026): the row the foot cuts through stays in
@@ -157,9 +157,29 @@ private fun RecyclerView.turnPage(forward: Boolean) {
             scrollBy(0, rowBottom(last) - top)
         }
         // Inside a row taller than the page: read on through it a page at a time.
-        rowTop(next) <= top -> scrollBy(0, minOf(page, rowBottom(next) - top))
+        rowTop(next) <= top -> {
+            scrollBy(0, minOf(page, rowBottom(next) - top))
+            return
+        }
         else -> scrollBy(0, rowTop(next) - top)
     }
+    if (hasBlankTail) fillLastPage()
+}
+
+/**
+ * The last page filled, as the Compose lists' `PagedColumn` does: with blank space under the last
+ * row, the page moves up by that space and opens on the first row that then starts on it. A row
+ * taller than the page is never opened part-way for it.
+ */
+private fun RecyclerView.fillLastPage() {
+    val last = rows().lastOrNull() ?: return
+    if (!isLastRow(last)) return
+    val blank = bottomEdge - rowBottom(last)
+    if (blank <= 0 || !canScrollVertically(-1)) return
+    scrollBy(0, -blank)
+    if (!canScrollVertically(-1)) return
+    val first = rows().firstOrNull { rowTop(it) >= topEdge } ?: return
+    scrollBy(0, rowTop(first) - topEdge)
 }
 
 /**
