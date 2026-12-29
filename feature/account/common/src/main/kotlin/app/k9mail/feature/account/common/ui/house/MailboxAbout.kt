@@ -73,6 +73,7 @@ fun MailboxAboutDialog(version: String, onDismiss: () -> Unit) {
             AboutSection(stringResource(R.string.account_common_privacy_rights_title), stringResource(R.string.account_common_privacy_rights)),
             AboutSection(stringResource(R.string.account_common_privacy_basis_title), stringResource(R.string.account_common_privacy_basis)),
             AboutSection(null, stringResource(R.string.account_common_privacy_kept)),
+            AboutSection(null, stringResource(R.string.account_common_privacy_home)),
             AboutSection(stringResource(R.string.account_common_about_terms_heading), stringResource(R.string.account_common_about_terms)),
             AboutSection(null, stringResource(R.string.account_common_about_licence)),
             AboutSection(null, stringResource(R.string.account_common_about_after)),
