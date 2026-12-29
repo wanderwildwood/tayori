@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.k9mail.core.ui.compose.common.text.bold
@@ -91,16 +93,17 @@ internal fun ChangelogScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            onShowRecentChangesCheck(showRecentChanges)
-                        },
+                        .toggleable(
+                            value = showRecentChanges,
+                            role = Role.Checkbox,
+                            onValueChange = onShowRecentChangesCheck,
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(
                         checked = showRecentChanges,
-                        onCheckedChange = {
-                            onShowRecentChangesCheck(it)
-                        },
+                        onCheckedChange = null,
+                        modifier = Modifier.padding(12.dp),
                     )
 
                     TextLabelMedium(
