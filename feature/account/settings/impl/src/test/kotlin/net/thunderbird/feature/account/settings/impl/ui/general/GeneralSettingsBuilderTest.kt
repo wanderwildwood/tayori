@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import assertk.all
 import assertk.assertThat
 import assertk.assertions.any
+import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
@@ -72,7 +73,7 @@ internal class GeneralSettingsBuilderTest {
     }
 
     @Test
-    fun `should always include profile, name and color settings`() {
+    fun `should always include profile and name settings, and no color`() {
         // Arrange
         val builder = GeneralSettingsBuilder(
             resources = resources,
@@ -100,10 +101,8 @@ internal class GeneralSettingsBuilderTest {
             isInstanceOf<SettingValue.Text>()
             prop(Setting::id).isEqualTo(GeneralSettingId.NAME)
         }
-        assertThat(settings[2]).all {
-            isInstanceOf<SettingValue.Color>()
-            prop(Setting::id).isEqualTo(GeneralSettingId.COLOR)
-        }
+        // No account colour: on the Kompakt's panel every colour is the same ink.
+        assertThat(settings).hasSize(2)
     }
 
     @Test
