@@ -1,5 +1,7 @@
 # Privacy
 
+Last updated 29 December 2026.
+
 Mailbox reads and sends your mail through the servers you set it up with. Nothing else of
 yours leaves the phone, and nothing is sent to this project.
 
@@ -95,3 +97,13 @@ Since Mailbox keeps what it stores only on your phone, you can exercise most of 
 
 Mailbox connects to your mail provider and Mozilla's autoconfig service, and "Feed the llamas" opens Square's donation page in your browser when you press it. They are separate from this app and from its developer, and what they receive is covered by their own privacy policies; ask them about what they hold.
 <!-- /shared-about privacy section -->
+
+<!-- shared-about legal section -->
+## Legal basis (EU / EEA and UK)
+
+The app gives the developer no personal data, so the developer needs no legal basis for it under the GDPR. What the app does on this phone, it does for you and for your own use. When it contacts a service or a server, it does so to provide a feature you use (Article 6(1)(b) GDPR).
+
+## How long data is kept
+
+What the app keeps on this phone stays until you delete it, clear the app's data in Android's settings or uninstall the app. Anything saved, shared or synced outside the app stays there until it is removed there. How long a service or a server keeps a request is set by whoever runs it.
+<!-- /shared-about legal section -->

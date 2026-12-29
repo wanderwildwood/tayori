@@ -67,12 +67,16 @@ fun MailboxAboutDialog(version: String, onDismiss: () -> Unit) {
         sections = listOf(
             AboutSection(null, stringResource(R.string.account_common_about_what)),
             AboutSection(stringResource(R.string.account_common_about_privacy_heading), stringResource(R.string.account_common_about_privacy)),
+            AboutSection(null, stringResource(R.string.account_common_legal_updated)),
             AboutSection(stringResource(R.string.account_common_privacy_who_title), stringResource(R.string.account_common_privacy_who)),
             AboutSection(stringResource(R.string.account_common_privacy_contact_title), stringResource(R.string.account_common_privacy_contact)),
             AboutSection(stringResource(R.string.account_common_privacy_rights_title), stringResource(R.string.account_common_privacy_rights)),
+            AboutSection(stringResource(R.string.account_common_privacy_basis_title), stringResource(R.string.account_common_privacy_basis)),
+            AboutSection(null, stringResource(R.string.account_common_privacy_kept)),
             AboutSection(stringResource(R.string.account_common_about_terms_heading), stringResource(R.string.account_common_about_terms)),
             AboutSection(null, stringResource(R.string.account_common_about_licence)),
             AboutSection(null, stringResource(R.string.account_common_about_after)),
+            AboutSection(null, stringResource(R.string.account_common_legal_updated)),
         ),
         sourceUrl = SOURCE_URL,
     )
