@@ -59,4 +59,14 @@
     </plurals>
     <string name="account_setup_options_your_name_label">Dein Name</string>
     <string name="account_setup_options_your_name_error_required">Dein Name ist erforderlich.</string>
+    <string name="account_setup_about_action">Über</string>
+    <string name="account_setup_about_no_browser_address">Es ist kein Browser installiert. Die Adresse ist %1$s.</string>
+    <string name="account_setup_auto_discovery_gmail_app_password">Gmail braucht ein App-Passwort.</string>
+    <string name="account_setup_auto_discovery_icloud_app_password">iCloud Mail braucht ein app-spezifisches Passwort, nicht dein Apple-Account-Passwort.</string>
+    <string name="account_setup_auto_discovery_zoho_app_password">Zoho Mail braucht ein App-Passwort, wenn die Anmeldung mit zwei Faktoren an ist.</string>
+    <string name="account_setup_auto_discovery_yahoo_app_password">Yahoo Mail braucht ein App-Passwort.</string>
+    <string name="account_setup_auto_discovery_aol_app_password">AOL Mail braucht ein App-Passwort.</string>
+    <string name="account_setup_auto_discovery_app_password_link">So legst du eines an</string>
+    <string name="account_setup_error_timed_out">Der Server hat nicht innerhalb von 30 Sekunden geantwortet. Versuche es erneut oder tippe auf „Weiter“, um die Server von Hand einzugeben.</string>
+    <string name="account_setup_auto_discovery_cancel">Abbrechen</string>
 </resources>

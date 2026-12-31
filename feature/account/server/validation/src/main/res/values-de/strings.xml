@@ -16,4 +16,7 @@
     <string name="account_server_validation_error_missing_server_capability_details">Der Server unterstützt diese Fähigkeit nicht:\n%s</string>
     <string name="account_server_validation_error_client_certificate_expired">Das Client-Zertifikat ist nicht mehr gültig</string>
     <string name="account_server_validation_error_details">Details:\n%s</string>
+    <string name="account_server_validation_error_secure_connection">Es konnte keine sichere Verbindung zum Server hergestellt werden</string>
+    <string name="account_server_validation_error_old_tls">Der Server bietet nur eine alte TLS-Version (1.0 oder 1.1), die nicht mehr sicher ist, darum verbindet sich die App nicht damit. Bitte den Mailanbieter, TLS 1.2 oder neuer einzuschalten.</string>
+    <string name="account_server_validation_error_timed_out">Der Server hat nicht innerhalb von 30 Sekunden geantwortet. Versuche es erneut oder geh zurück und prüfe Servername und Port.</string>
 </resources>
