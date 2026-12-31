@@ -35,4 +35,5 @@
     <string name="account_server_settings_password_authentication_failed">Authentifizierung fehlgeschlagen!</string>
     <string name="account_server_settings_password_authentication_unable_to_start">Biometrische Abfrage konnte nicht gestartet werden.</string>
     <string name="account_server_settings_password_input_label">Passwort</string>
+    <string name="account_server_settings_connection_security_none_warning">Ohne Sicherheit laufen dein Passwort und deine Mail offen durch das Netz, wo jeder auf dem Weg sie lesen kann. Wähle StartTLS oder SSL/TLS, außer dieser Server ist in deinem eigenen Netz.</string>
 </resources>

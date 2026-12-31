@@ -28,4 +28,5 @@
     <string name="sort_by_unread_asc">Ungelesene zuerst</string>
     <string name="sort_by_unread_desc">Gelesene zuerst</string>
     <string name="sort_by_attach_desc">Ohne Anhänge zuerst</string>
+    <string name="message_list_replied">Beantwortet</string>
 </resources>

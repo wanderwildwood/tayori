@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="funding_reminder_title">Hilf mit, %1$s am Leben zu halten</string>
+    <string name="funding_reminder_appeal_content">Jedes Update, jede Korrektur und jede Funktion, die du hier erlebst, wird von Nutzerinnen und Nutzern weltweit möglich, die diese App unterstützen. Wenn dir %1$s gefällt, hilf uns bitte weiter und spende noch heute.</string>
+    <string name="funding_reminder_decline">Nicht jetzt</string>
+    <string name="funding_reminder_donate">Spenden</string>
+    <string name="funding_reminder_roc_banner_content_description">Illustration des Thunderbird-Maskottchens Roc, das einen Brief in einem Umschlag durch den Himmel trägt, umgeben von Herzen.</string>
+    <string name="funding_reminder_thunderbird_for_android">Thunderbird für Android</string>
+</resources>

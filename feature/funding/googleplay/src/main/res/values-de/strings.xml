@@ -56,4 +56,40 @@
     <string name="funding_googleplay_contribution_reminder_statement">Thunderbird ist kostenlos und quelloffen.</string>
     <string name="funding_googleplay_contribution_footer_payment_processing_button">Kauf wird bearbeitet …</string>
     <string name="funding_googleplay_contribution_footer_payment_cancel_button">Abbrechen</string>
+    <array name="funding_googleplay_contribution_tfa_recurring_xs_benefits">
+        <item>Ein monatlicher, freiwilliger Beitrag</item>
+        <item>Unterstütze das Rückgrat unserer Arbeit</item>
+        <item>Halte uns in Bewegung</item>
+        <item>Beiträge sind nicht steuerlich absetzbar</item>
+    </array>
+    <array name="funding_googleplay_contribution_tfa_recurring_s_benefits">
+        <item>Ein monatlicher, freiwilliger Beitrag</item>
+        <item>Ermögliche uns, neue Funktionen zu bauen</item>
+        <item>Hilf uns, bedeutende Schritte nach vorn zu gehen</item>
+        <item>Beiträge sind nicht steuerlich absetzbar</item>
+    </array>
+    <array name="funding_googleplay_contribution_tfa_recurring_m_benefits">
+        <item>Ein monatlicher, freiwilliger Beitrag</item>
+        <item>Spiele eine wichtige Rolle bei der Unterstützung unserer Mission</item>
+        <item>Unterstütze wichtige Verbesserungen</item>
+        <item>Beiträge sind nicht steuerlich absetzbar</item>
+    </array>
+    <array name="funding_googleplay_contribution_tfa_recurring_l_benefits">
+        <item>Ein monatlicher, freiwilliger Beitrag</item>
+        <item>Sei eine treibende Kraft hinter unserem Erfolg</item>
+        <item>Ermögliche uns, größere Projekte anzugehen</item>
+        <item>Beiträge sind nicht steuerlich absetzbar</item>
+    </array>
+    <array name="funding_googleplay_contribution_tfa_recurring_xl_benefits">
+        <item>Ein monatlicher, freiwilliger Beitrag</item>
+        <item>Ermögliche uns, bedeutende Fortschritte zu machen</item>
+        <item>Hilf uns, Grenzen zu überschreiten</item>
+        <item>Beiträge sind nicht steuerlich absetzbar</item>
+    </array>
+    <array name="funding_googleplay_contribution_tfa_recurring_xxl_benefits">
+        <item>Ein monatlicher, freiwilliger Beitrag</item>
+        <item>Gib uns Kraft, größer zu träumen</item>
+        <item>Mach unsere kühnsten Ideen Wirklichkeit</item>
+        <item>Beiträge sind nicht steuerlich absetzbar</item>
+    </array>
 </resources>

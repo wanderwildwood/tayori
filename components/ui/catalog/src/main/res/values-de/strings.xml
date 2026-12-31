@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Thunderbird Catalog</string>
+    <string name="swipe_accessibility_dismiss_custom_action">Benutzerdefinierte Aktion verwerfen</string>
+    <string name="swipe_accessibility_reveal_custom_action">Benutzerdefinierte Aktion einblenden</string>
+    <string name="swipe_accessibility_reveal_and_reset_custom_action">Benutzerdefinierte Aktion einblenden und zurücksetzen</string>
+</resources>
